@@ -28,6 +28,7 @@ const COVERS = [
   { id: 'wakakusa', name: '若草', price: 150, grp: 'plain' }, { id: 'ebi', name: '葡萄', price: 150, grp: 'plain' }, { id: 'usubeni', name: '薄紅', price: 150, grp: 'plain' },
   { id: 'kurikawa', name: '栗皮', price: 150, grp: 'plain' }, { id: 'nibi', name: '鈍色', price: 150, grp: 'plain' },
   { id: 'sora', name: '空色', price: 150, grp: 'plain' }, { id: 'hakka', name: '薄荷', price: 150, grp: 'plain' },
+  { id: 'mikan', name: '蜜柑', price: 150, grp: 'plain' },   // v1.1.28 友人のリクエスト（オレンジ系）。題字は焦げ茶
   { id: 'seigaiha', name: '青海波', price: 400, grp: 'deco' }, { id: 'watoji', name: '和綴じ', price: 400, grp: 'deco' }, { id: 'kosho', name: '古書', price: 500, grp: 'deco' },
   { id: 'kinpaku', name: '金箔', price: 600, grp: 'deco' }, { id: 'madousho', name: '魔導書', price: 700, grp: 'deco' },
   { id: 'seizu', name: '星図', price: 700, grp: 'deco' }, { id: 'ryurin', name: '竜鱗', price: 900, grp: 'deco' },
@@ -37,9 +38,21 @@ const SLIMES = [
   { id: 'green', name: '若葉', price: 0, grp: 'slime', c: ['#5cc46b', '#c9f2c4', '#22703a'] },
   { id: 'mizu', name: '水色', price: 120, grp: 'slime', c: ['#5bb8e8', '#d4f0ff', '#1d5c88'] },
   { id: 'momo', name: '桃', price: 120, grp: 'slime', c: ['#f08cb0', '#ffe0ec', '#983a60'] },
-  { id: 'yuyake', name: '夕焼け', price: 200, grp: 'slime', c: ['#f39a3f', '#ffe1b8', '#974310'] },
-  { id: 'yoru', name: '夜', price: 250, grp: 'slime', c: ['#6a5cc0', '#c4bcf6', '#261d5e'] },
-  { id: 'gold', name: '黄金', price: 800, grp: 'slime', c: ['#e2b23a', '#fff1b8', '#86590a'] }];
+  // v1.1.28: 旧「夕焼け」「夜」は単色の「橙」「闇」に名前を変え、120に（差額は slimePriceFix で返す）。id はそのまま
+  { id: 'yuyake', name: '橙', price: 120, grp: 'slime', c: ['#f39a3f', '#ffe1b8', '#974310'] },
+  { id: 'yoru', name: '闇', price: 120, grp: 'slime', c: ['#6a5cc0', '#c4bcf6', '#261d5e'] },
+  // v1.1.28: 黄金は金属の帯（grad）＋右の縁の照り（rim）＋十字のきらめき（spk）
+  { id: 'gold', name: '黄金', price: 800, grp: 'slime', c: ['#e2b23a', '#fffbe6', '#86590a'], rim: '#ffe58a', spk: [[18, 5, 1], [5, 12, 0]],
+    grad: [[2, '#ffe27a', '#a8700c'], [6, '#f2c040', '#8a5608'], [9, '#a8700e', '#5a3404'], [12, '#f0be3c', '#7a4a06'], [15, '#c88a1c', '#5a3404']] },
+  // v1.1.28: 天候シリーズ（行ごとのグラデーション。[行, 基本の色, 影の色]）。星は [x, y, 色]
+  { id: 'dawn', name: '黎明', price: 300, grp: 'sky', c: ['#3c6ad2', '#eef6ff', '#15306e'], stars: [[17, 3, '#fffbe8']],
+    grad: [[2, '#25307e', '#0c1040'], [9, '#3c6ad2', '#15306e'], [15, '#8ec8ee', '#2e6a92']] },
+  { id: 'morning', name: '朝焼け', price: 300, grp: 'sky', c: ['#e9a8c8', '#ffffff', '#8c4f78'],
+    grad: [[2, '#8fb4ea', '#3a5a9a'], [8, '#e9a8c8', '#8c4f78'], [13, '#ffd9a8', '#a8703c']] },
+  { id: 'sunset', name: '夕焼け', price: 300, grp: 'sky', c: ['#e2708a', '#fff0e4', '#7c2a46'],
+    grad: [[2, '#8a6cc0', '#3e2c70'], [8, '#e2708a', '#7c2a46'], [13, '#f6a24c', '#94461a']] },
+  { id: 'night', name: '夜', price: 300, grp: 'sky', c: ['#2e2f78', '#c8c4f0', '#121238'], stars: [[16, 3, '#fffbe8'], [7, 5, '#fffbe8'], [19, 7, '#fffbe8']],
+    grad: [[2, '#1e2050', '#0a0a24'], [9, '#2e2f78', '#121238'], [15, '#6a5cc0', '#2a1f60']] }];
 // looks only: a monster is fought exactly like a slime (HP = the day's goal, same reward)
 const MONSTERS = [
   { id: 'ichikaku', name: '一角ウサギ', price: 1500, grp: 'monster', desc: '額に一本の角をもつウサギ。すばしこい' },
@@ -50,7 +63,7 @@ const MONSTERS = [
 const FOES = [...SLIMES, ...MONSTERS];
 // items no longer sold: still priced, so coins recomputed after a merge stay right for anyone who bought them
 const RETIRED = { cover: { sakura: 150, ichimatsu: 300, yozora: 300, sumi: 500 }, slime: { metal: 500, niji: 1200 }, bgm: { journey: 100 } };
-const GROUPS = { plain: ['単色', '生成り・藍・えんじは初めから持っています'], deco: ['装丁', '柄や飾りのある特別な装丁'], slime: ['スライム', '色違い6種'], monster: ['モンスター', '見た目だけ。強さも報酬もスライムと同じです'] };
+const GROUPS = { plain: ['単色', '生成り・藍・えんじは初めから持っています'], deco: ['装丁', '柄や飾りのある特別な装丁'], slime: ['スライム・単色', '若葉は初めから持っています'], sky: ['スライム・天候', '空の色が移ろうグラデーション'], monster: ['モンスター', '見た目だけ。強さも報酬もスライムと同じです'] };
 const isMonster = id => MONSTERS.some(m => m.id === id);
 const foeName = id => { const m = MONSTERS.find(x => x.id === id); if (m) return m.name; return (SLIMES.find(x => x.id === id) || SLIMES[0]).name + 'スライム'; };
 const SPARKS = [
@@ -80,6 +93,8 @@ const BGMS = [
   { id: 'clock', name: '振り子時計', price: 100, desc: '振り子の音と、オルゴールのワルツ。' }];
 // v1.1.16: BGM は一律100コインに。前の値段で買った曲は、差額を一度だけ返す（bgmPriceFix）
 const BGM_OLD_PRICE = { morning: 200, stars: 300, journey: 400 };
+// v1.1.28: 単色スライムを一律120に。旧「夕焼け」（いまの橙）と旧「夜」（いまの闇）を前の値段で買った人には差額を一度だけ返す（slimePriceFix）
+const SLIME_OLD_PRICE = { yuyake: 200, yoru: 250 };
 const TITLES = [[1, '見習い筆耕'], [5, '駆け出しの書き手'], [10, '物語の旅人'], [20, '言葉の狩人'], [30, '熟練の綴り手'], [45, '万字の賢者'], [65, '物語の守り人'], [90, '伝説の文豪']];
 const levelOf = t => Math.floor((Math.sqrt(1 + 8 * Math.max(0, t) / 500) - 1) / 2) + 1;
 const titleOf = lv => { let t = TITLES[0][1]; for (const [l, n] of TITLES) if (lv >= l) t = n; return t; };
@@ -97,7 +112,7 @@ function defaults() {
     owned: { cover: ['kraft', 'ai', 'enji'], slime: ['green'], bgm: ['none', 'rain'], spark: ['kin'], script: ['cyr'] },
     zone: { count: 0, longest: 0, total: 0 }, zoneDaily: {},
     login: { last: '', streak: 0 }, loginRewards: {}, levelRewards: {},
-    equipped: { slime: 'green', bgm: 'rain', spark: 'kin' }, settings: { font: 'mincho', size: 17, lh: 1.95, vol: 0.5, scene: '　＊　＊　＊', exHeading: true, exBr: false, fx: !matchMedia('(prefers-reduced-motion: reduce)').matches, plotDefault: 'auto', plotClean: true, plotFolder: 'folder', foeRandom: false }, createdAt: Date.now()
+    equipped: { slime: 'green', bgm: 'rain', spark: 'kin' }, settings: { font: 'mincho', size: 17, lh: 1.95, vol: 0.5, scene: '　＊　＊　＊', exHeading: true, exBr: false, fx: !matchMedia('(prefers-reduced-motion: reduce)').matches, plotDefault: 'auto', plotClean: true, plotFolder: 'folder', foeRandom: false, rubyFmt: 'kakuyomu', rubyCopy: 'asis' }, createdAt: Date.now()
   };
 }
 function withDefaults(d) {
@@ -110,7 +125,38 @@ function dayKey(date) { const s = S.progress ? S.progress.dayStart : 4; const t 
 function shiftKey(k, n) { const [y, m, d] = k.split('-').map(Number); const t = new Date(y, m - 1, d + n); return t.getFullYear() + '-' + pad(t.getMonth() + 1) + '-' + pad(t.getDate()); }
 // v1.1.12: setting「空白と改行も字数に数える」(settings.countWs). The same way counts the shown numbers and the slime damage.
 let COUNT_WS = false;
-const countChars = s => COUNT_WS ? Array.from(String(s || '').replace(/\r/g, '')).length : Array.from(String(s || '').replace(/[\s　]/g, '')).length;
+/* v1.1.28 ルビ。4つの書き方（カクヨム・なろう｜pixiv｜Alice+｜HTML）をどれでも読む。
+   字数はルビを振った字だけを数える（記号とふりがなは数えない）。ルビボタンが入れる空の枠（｜《》など）も0字。
+   ｜を省いた「漢字《かんじ》」は読まない（《》を普通のかっこに使っていても誤読しないため。鱗雲さんの決定）。 */
+const RUBY_SRC = '[｜|]([^｜|《》\\n]{0,60}?)《([^《》\\n]{0,60}?)》|\\[\\[rb:[ 　]*([^\\]>\\n]{0,60}?)[ 　]*>[ 　]*([^\\]\\n]{0,60}?)[ 　]*\\]\\]|\\[#ruby=([^_#\\]\\n]{0,60}?)_([^#\\]\\n]{0,60}?)#\\]|<ruby>([^<\\n]{0,60}?)(?:<rp>[^<\\n]*<\\/rp>)?<rt>([^<\\n]{0,60}?)<\\/rt>(?:<rp>[^<\\n]*<\\/rp>)?<\\/ruby>';
+const rubyRe = () => new RegExp(RUBY_SRC, 'g');
+const rubyParts = a => { for (let i = 1; i < 9; i += 2) if (a[i] != null) return [a[i], a[i + 1]]; return ['', '']; };
+const rubyBase = s => String(s || '').replace(rubyRe(), (...a) => rubyParts(a)[0]);
+// 本文を「ふつうの文字」と「ルビ」に分ける（親字かふりがなが空のものはルビにしない＝書いたまま）
+function rubySplit(s) {
+  s = String(s || ''); const out = []; let at = 0, m; const re = rubyRe();
+  while ((m = re.exec(s))) {
+    const [b, r] = rubyParts(m); if (!b || !r) continue;
+    if (m.index > at) out.push({ t: s.slice(at, m.index) });
+    out.push({ b, r, src: m[0] }); at = m.index + m[0].length;
+  }
+  if (at < s.length) out.push({ t: s.slice(at) });
+  return out;
+}
+const rubyCount = s => rubySplit(s).filter(x => x.b != null).length;
+const RUBY_FMTS = {
+  kakuyomu: { name: 'カクヨム・なろう', ex: '｜漢字《かんじ》', make: (b, r) => `｜${b}《${r}》`, empty: ['｜', '《', '》'] },
+  pixiv: { name: 'pixiv', ex: '[[rb:漢字 > かんじ]]', make: (b, r) => `[[rb:${b} > ${r}]]`, empty: ['[[rb:', ' > ', ']]'] },
+  alice: { name: 'Alice+', ex: '[#ruby=漢字_かんじ#]', make: (b, r) => `[#ruby=${b}_${r}#]`, empty: ['[#ruby=', '_', '#]'] },
+  html: { name: 'HTML', ex: '<ruby>漢字<rt>かんじ</rt></ruby>', make: (b, r) => `<ruby>${b}<rt>${r}</rt></ruby>`, empty: ['<ruby>', '<rt>', '</rt></ruby>'] }
+};
+const rubyFmt = () => (P() && RUBY_FMTS[P().settings.rubyFmt]) ? P().settings.rubyFmt : 'kakuyomu';
+// 全文コピーの変換。to は RUBY_FMTS の名前か 'plain'（ルビを外す）か 'asis'（そのまま）
+function rubyConvert(s, to) {
+  if (to === 'asis') return String(s || '');
+  return rubySplit(s).map(x => x.b == null ? x.t : to === 'plain' ? x.b : RUBY_FMTS[to].make(x.b, x.r)).join('');
+}
+const countChars = s => { s = rubyBase(s); return COUNT_WS ? Array.from(String(s || '').replace(/\r/g, '')).length : Array.from(String(s || '').replace(/[\s　]/g, '')).length; };
 let countModeSent = null;
 async function syncCountMode() {
   COUNT_WS = !!(S.progress && S.progress.settings && S.progress.settings.countWs);
@@ -172,11 +218,20 @@ async function copyText(text) { try { await api.copy(text); toast('コピーし�
 /* ---------- slime / monster renderer ---------- */
 const GW = 24, GH = 18;
 function slimeColors(id, t) { const s = SLIMES.find(x => x.id === id) || SLIMES[0]; if (!s.rainbow) return s.c; const h = (t / 20) % 360; return [`hsl(${h} 75% 60%)`, `hsl(${h} 90% 88%)`, `hsl(${h} 70% 30%)`]; }
-function mix(a, b) { if (a.startsWith('hsl')) return a; const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); const x = p(a), y = p(b); return '#' + x.map((v, i) => Math.round(v * 0.7 + y[i] * 0.3).toString(16).padStart(2, '0')).join(''); }
+function mix(a, b, k = 0.3) { if (a.startsWith('hsl')) return a; const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); const x = p(a), y = p(b); return '#' + x.map((v, i) => Math.round(v * (1 - k) + y[i] * k).toString(16).padStart(2, '0')).join(''); }
+// v1.1.28: グラデーションのスライム（天候シリーズ・黄金）は、行ごとに基本の色と影の色を grad の点のあいだで混ぜる
+function slimeRow(s, y, base, dark) {
+  const g = s && s.grad; if (!g) return [base, dark];
+  if (y <= g[0][0]) return [g[0][1], g[0][2]];
+  const last = g[g.length - 1]; if (y >= last[0]) return [last[1], last[2]];
+  for (let i = 0; i < g.length - 1; i++) { const a = g[i], b = g[i + 1]; if (y >= a[0] && y <= b[0]) { const k = (y - a[0]) / (b[0] - a[0]); return [mix(a[1], b[1], k), mix(a[2], b[2], k)]; } }
+  return [base, dark];
+}
 // Every cell edge is rounded to a whole pixel (no canvas scaling), so cells meet without the hairline seams
 // that showed up as a mesh while the slime squashed and stretched.
 function drawSlime(ctx, W, H, { color, t, hit, dead }) {
   ctx.clearRect(0, 0, W, H);
+  const def = SLIMES.find(x => x.id === color);
   const [base, light, dark] = slimeColors(color, t);
   const cell = Math.max(1, Math.floor(Math.min(W / GW, H / GH)));
   const sq = dead ? 0 : (reduceMotion ? 0 : Math.sin(t / 260) * 0.06);
@@ -187,17 +242,33 @@ function drawSlime(ctx, W, H, { color, t, hit, dead }) {
   ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(cxp, Y(GH * cell - cell * 0.6), GW * cell * 0.42 * sx, cell * 0.9, 0, 0, Math.PI * 2); ctx.fill();
   const cx = 11.5, cy = 12.5;
   const inside = (x, y) => { const dx = (x - cx) / 11.2, dy = y - cy; const ry = dy < 0 ? 10.2 : 4.2; return dx * dx + (dy / ry) * (dy / ry) <= 1 && y <= 16.5; };
-  for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) {
-    if (!inside(x, y)) continue;
-    const edge = !inside(x - 1, y) || !inside(x + 1, y) || !inside(x, y - 1) || !inside(x, y + 1);
-    let c = base;
-    if (edge) c = dark; else if (y > cy + 1.5) c = dark; else { const hx = x - (cx - 5), hy = y - (cy - 6); if (hx * hx + hy * hy <= 3.2) c = light; else if (y > cy) c = mix(base, dark); }
-    ctx.fillStyle = c; R(x * cell, y * cell, cell, cell);
+  for (let y = 0; y < GH; y++) {
+    const [rb, rd] = slimeRow(def, y, base, dark);
+    for (let x = 0; x < GW; x++) {
+      if (!inside(x, y)) continue;
+      const edge = !inside(x - 1, y) || !inside(x + 1, y) || !inside(x, y - 1) || !inside(x, y + 1);
+      let c = rb;
+      if (edge) c = rd; else if (y > cy + 1.5) c = rd; else { const hx = x - (cx - 5), hy = y - (cy - 6); if (hx * hx + hy * hy <= 3.2) c = light; else if (y > cy) c = mix(rb, rd); }
+      ctx.fillStyle = c; R(x * cell, y * cell, cell, cell);
+    }
   }
-  ctx.fillStyle = dead ? dark : '#1b1408';
+  // v1.1.28: 黄金の右の縁の照り（行6〜13、いちばん右のマスの1つ内側）
+  if (def && def.rim && !dead) { ctx.fillStyle = def.rim; for (let y = 6; y <= 13; y++) { let mx = -1; for (let x = 0; x < GW; x++) if (inside(x, y)) mx = x; if (mx > 0) R((mx - 1) * cell, y * cell, cell, cell); } }
+  // v1.1.28: 星（黎明・夜）
+  if (def && def.stars) for (const [x, y, c] of def.stars) { ctx.fillStyle = c; R(x * cell, y * cell, cell, cell); }
+  const eyeDark = def && def.grad ? slimeRow(def, Math.round(cy - 2), base, dark)[1] : dark;
+  ctx.fillStyle = dead ? eyeDark : '#1b1408';
   const eye = ex => { if (dead) { [[0, 0], [2, 0], [1, 1], [0, 2], [2, 2]].forEach(([a, b]) => R((ex - 1 + a) * cell, (cy - 3 + b) * cell, cell, cell)); } else { R(ex * cell, (cy - 3) * cell, cell, cell * 2); ctx.fillStyle = '#fff'; R(ex * cell, (cy - 3) * cell, cell * 0.5, cell * 0.5); ctx.fillStyle = '#1b1408'; } };
   eye(Math.round(cx - 3.5)); eye(Math.round(cx + 3.5));
   if (!dead) R((cx - 1) * cell, cy * cell, cell * 2, cell * 0.6);
+  // v1.1.28: 黄金の十字のきらめき。ときどきチカッと光る（動きを減らす設定のときは光ったまま）
+  if (def && def.spk && !dead) def.spk.forEach(([x, y, big], i) => {
+    const a = reduceMotion ? 1 : Math.max(0, Math.sin(t / 420 + i * 2.3)) ** 2; if (a < 0.05) return;
+    ctx.globalAlpha = a; ctx.fillStyle = '#fffbe6';
+    [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1]].forEach(([u, v]) => R((x + u) * cell, (y + v) * cell, cell, cell));
+    if (big) { ctx.fillStyle = '#f6d77a'; [[-2, 0], [2, 0], [0, -2], [0, 2]].forEach(([u, v]) => R((x + u) * cell, (y + v) * cell, cell, cell)); }
+    ctx.globalAlpha = 1;
+  });
   if (hit) { ctx.globalCompositeOperation = 'source-atop'; ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = 'source-over'; }
 }
 // Pixel art for the monsters (40×30 cells). One letter per cell; "." is empty. Colours per letter in MON_PAL.
@@ -588,7 +659,11 @@ function renderHP() {
   const hp = Math.max(0, goal - dmg), pct = killed ? 0 : Math.max(0, hp / goal * 100);
   for (const id of ['#miniHp', '#bigHp']) { const el = $(id); el.querySelector('i').style.width = pct + '%'; el.classList.toggle('dead', killed); }
   $('#miniDmg').textContent = fmt(killed ? 0 : hp); $('#miniGoal').textContent = fmt(goal);
-  $('#miniState').textContent = '';
+  // v1.1.28 詠唱中：これから入るダメージを斜線の帯で、残りを「→ n」で
+  const pend = CAST && !killed ? Math.min(CAST.pending, hp) : 0;
+  let pb = $('#miniHp').querySelector('.pend'); if (!pb) { pb = document.createElement('b'); pb.className = 'pend'; $('#miniHp').appendChild(pb); }
+  pb.hidden = !pend; if (pend) { pb.style.left = ((hp - pend) / goal * 100) + '%'; pb.style.width = (pend / goal * 100) + '%'; }
+  $('#miniState').innerHTML = CAST && CAST.pending && !killed ? `<span class="pend-t">→ ${fmt(Math.max(0, hp - CAST.pending))}</span>` : '';
   $('#sfLive').hidden = killed; $('#sfDone').hidden = !killed; $('#sfReward').textContent = killed ? '+' + p.kills[k] : '';
   if (!$('#slimeFloat').hidden) requestAnimationFrame(() => placeSlime());
   $('#bigHpNum').textContent = fmt(killed ? 0 : hp); $('#bigGoal').textContent = fmt(goal); $('#bigDmg').textContent = fmt(dmg);
@@ -736,23 +811,26 @@ function sumLedgers(p) {
   for (const L of Object.values(p.dev)) { for (const [d, v] of Object.entries(L.daily || {})) daily[d] = (daily[d] || 0) + (v || 0); total += L.total || 0; }
   p.daily = daily; p.totalWritten = total;
 }
-function addCredit(n) {
+// v1.1.28: 累計（経験値・レベル・「このアプリで書いた字」）は消しても減らない（書いた分だけ足す。鱗雲さんの決定＝A案）。
+// その日のダメージ（スライムのHP）は今まで通り、消すと回復する。
+function addCredit(n, big) {
   const p = P(); const k = dayKey();
   const L = p.dev[DEVICE_ID] || (p.dev[DEVICE_ID] = { daily: {}, total: 0 });
   const before = L.daily[k] || 0; const after = Math.max(0, before + n); const applied = after - before;
   if (!applied) return;
-  L.daily[k] = after; L.total = Math.max(0, (L.total || 0) + applied); sumLedgers(p); saveProgress();
+  L.daily[k] = after; L.total = (L.total || 0) + Math.max(0, applied); sumLedgers(p); saveProgress();
   renderHP(); renderHeader(); if (applied > 0) { mini.hit(); checkLevel(); }
-  dmgAcc += applied; const now = performance.now(); if (now - lastDmgFx > 500) { spawnDmg(dmgAcc); dmgAcc = 0; lastDmgFx = now; }
+  if (big) spawnDmg(applied, true);
+  else { dmgAcc += applied; const now = performance.now(); if (now - lastDmgFx > 500) { spawnDmg(dmgAcc); dmgAcc = 0; lastDmgFx = now; } }
   maybeKill();
 }
-function spawnDmg(n) { if (reduceMotion || !n) return; const s = document.createElement('span'); s.className = 'dmg' + (n < 0 ? ' heal' : ''); s.textContent = n > 0 ? '-' + n : '+' + (-n); $('#miniWrap').appendChild(s); setTimeout(() => s.remove(), 1000); }
+function spawnDmg(n, big) { if (!n || (reduceMotion && !big)) return; const s = document.createElement('span'); s.className = 'dmg' + (n < 0 ? ' heal' : '') + (big ? ' big' : ''); s.textContent = n > 0 ? '-' + fmt(n) : '+' + fmt(-n); $('#miniWrap').appendChild(s); setTimeout(() => s.remove(), big ? 1600 : 1000); }
 
 /* ---------- views ---------- */
 async function setView(v) {
   if (S.view === 'editor' && v !== 'editor' && PM.on && PM.dirty && !await pmLeaveOK('ほかの画面へ移る')) return;
   closeTabCtx();
-  if (S.view === 'editor' && v !== 'editor') { if (SR.open) srClose(false); saveChapter(); memoSave(); closePicker(); }
+  if (S.view === 'editor' && v !== 'editor') { castFlush(); if (SR.open) srClose(false); saveChapter(); memoSave(); closePicker(); }
   if (v !== 'shop' && PV.id) PV.stop(true);
   S.view = v; lsSet('ss.view', v);
   document.querySelectorAll('nav.tabs button').forEach(b => b.setAttribute('aria-current', b.dataset.view === v ? 'page' : 'false'));
@@ -1220,7 +1298,7 @@ function renderWork() {
     });
   };
   $('#wExp').onclick = async () => { try { if (S.curWork === wid) await saveChapter(); const md = await api.workMarkdown(wid); if (await api.saveText(w.title + '.md', md)) toast('書き出しました'); } catch (e) { fileErr(e, '書き出せませんでした'); } };
-  $('#wCopy').onclick = async () => { try { if (S.curWork === wid) await saveChapter(); copyText(await api.workPlain(wid)); } catch (e) { fileErr(e, 'コピーできませんでした'); } };
+  $('#wCopy').onclick = async () => { try { if (S.curWork === wid) await saveChapter(); copyWithRuby(await api.workPlain(wid)); } catch (e) { fileErr(e, 'コピーできませんでした'); } };
   $('#wDel').onclick = async () => {
     if (!await confirmDlg('作品をごみ箱へ', '「' + w.title + '」を章ごと消します。' + TRASH_NOTE, 'ごみ箱へ移動')) return;
     try { if (S.curWork === wid) { await saveChapter(); S.curWork = S.curCh = null; loaded.key = null; } await api.trashWork(wid); S.openWork = null; await refreshWorks(); toast('ごみ箱へ移動しました'); }
@@ -1236,6 +1314,19 @@ function rdSet() {
 }
 const rdName = c => String(c.title).replace(/^\d+[.．_\-\s　]*/, '') || c.title;
 const rdText = t => String(t).replace(/^﻿/, '').replace(/^[ \t]*<br\s*\/?>[ \t]*$/gim, '').replace(/\s+$/, '');
+/* v1.1.28 ルビ：閲覧モードでは4つの書き方どれでもルビとして見せる。
+   場所（何文字目）はルビを親字だけにした本文で数える（ふりがなは数えない）。 */
+const rdPlain = t => rubySplit(t).map(x => x.b != null ? x.b : x.t).join('');
+const rubyHTML = (t, tcy) => rubySplit(t).map(x => x.b != null ? `<ruby>${esc(x.b)}<rt>${esc(x.r)}</rt></ruby>` : (tcy ? rdTcy(x.t) : esc(x.t))).join('');
+// 本文の文字（ふりがなの中は飛ばす）を順に
+function rdNodes(el) {
+  const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, { acceptNode: n => n.parentElement && n.parentElement.closest('rt,rp') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+  const out = []; let n; while ((n = tw.nextNode())) out.push(n); return out;
+}
+const rdElLen = el => rdNodes(el).reduce((a, n) => a + n.length, 0);
+// el の中の k 文字目：[テキストノード, その中の位置]
+function rdAt(el, k) { for (const n of rdNodes(el)) { if (k < n.length) return [n, k]; k -= n.length; } return null; }
+function rdRangeAt(el, k) { const at = rdAt(el, k); if (!at) return null; const rg = document.createRange(); rg.setStart(at[0], at[1]); rg.setEnd(at[0], at[1] + 1); return rg; }
 function rdApply() {
   const el = $('#reader'); if (!el) return; const r = rdSet();
   el.style.setProperty('--rd-size', r.size + 'px'); el.style.setProperty('--rd-lh', String(r.lh));
@@ -1277,7 +1368,7 @@ async function rdSection(i) {
   const c = RD.chs[i]; let text = '';
   try { text = rdText((await api.readChapter(RD.wid, c.id)).text); } catch (e) { text = '（この章を読み込めませんでした）'; }
   const sec = document.createElement('section'); sec.className = 'rd-sec'; sec.dataset.i = i;
-  sec.innerHTML = `<div class="rd-ch"><div class="n">第 ${i + 1} 章</div><div class="t">${esc(rdName(c))}</div><div class="o">◆</div></div><div class="rd-text">${esc(text) || '<span class="muted">（まだ何も書かれていません）</span>'}</div>`
+  sec.innerHTML = `<div class="rd-ch"><div class="n">第 ${i + 1} 章</div><div class="t">${esc(rdName(c))}</div><div class="o">◆</div></div><div class="rd-text">${rubyHTML(text) || '<span class="muted">（まだ何も書かれていません）</span>'}</div>`
     + (i < RD.chs.length - 1 ? `<div class="rd-end">― 第 ${i + 1} 章 おわり ―</div>` : `<div class="rd-end">― 第 ${i + 1} 章 おわり ―</div><div class="rd-fin"><span class="muted small">ここまでが最新の章です。</span><div class="row" style="justify-content:center"><button type="button" class="btn sm" data-rd="close">‹ 目次へ戻る</button><button type="button" class="btn sm gold" data-rd="write">✎ 続きを書く</button></div></div>`);
   return sec;
 }
@@ -1321,7 +1412,7 @@ const rdTcy = l => l.split(/((?<![0-9])[0-9]{1,2}(?![0-9])|[!?！？]{2})/).map(
 function rdVHtml(i, t) {
   const c = RD.chs[i]; let o = 0;
   const body = t == null ? '<div class="ln">（この章を読み込めませんでした）</div>'
-    : t ? t.split('\n').map(l => { const h = `<div class="ln" data-o="${o}">${l ? rdTcy(l) : '&#8203;'}</div>`; o += l.length + 1; return h; }).join('')
+    : t ? t.split('\n').map(l => { const h = `<div class="ln" data-o="${o}">${l ? rubyHTML(l, true) : '&#8203;'}</div>`; o += rdPlain(l).length + 1; return h; }).join('')
     : '<div class="ln muted">（まだ何も書かれていません）</div>';
   return `<div class="rd-ch"><div class="n">第 ${i + 1} 章</div><div class="t">${esc(rdName(c))}</div><div class="o">◆</div></div><div class="rd-vt">${body}</div><div class="rd-end">― 第 ${i + 1} 章 おわり ―</div>`;   // 最後の章の「ここまでが最新の章です」は .rd-vfin に出す
 }
@@ -1333,11 +1424,9 @@ function rdGeom() {
 const rdFlow = () => $('#reader .rd-vfr.r .rd-vflow');
 // 文字の箱（行の中の n 文字目）
 function rdCharRect(ln, n) {
-  const tw = document.createTreeWalker(ln, NodeFilter.SHOW_TEXT); let node, k = n;
-  while ((node = tw.nextNode())) { if (k < node.length) { const rg = document.createRange(); rg.setStart(node, k); rg.setEnd(node, k + 1); const rs = rg.getClientRects(); return rs.length ? rs[0] : rg.getBoundingClientRect(); } k -= node.length; }
-  return null;
+  const rg = rdRangeAt(ln, n); if (!rg) return null; const rs = rg.getClientRects(); return rs.length ? rs[0] : rg.getBoundingClientRect();
 }
-const rdLnLen = ln => (ln.textContent || '').replace(/​/g, '').length;
+const rdLnLen = ln => rdNodes(ln).map(n => n.data).join('').replace(/​/g, '').length;
 // 縦書き：k ページ目の最初の文字は何文字目か
 function rdVOffAt(k) {
   const flow = rdFlow(); if (!flow || !RD.g) return 0; const g = RD.g, top0 = flow.getBoundingClientRect().top, y0 = k * (g.H + g.G);
@@ -1363,21 +1452,22 @@ function rdVPageOf(n) {
 // 横書き：画面のいちばん上に見えている文字は、何章の何文字目か
 function rdHOff() {
   const p = rdWhere(); if (!p) return { i: RD.cur || 0, off: 0 };
-  const sc = $('#rdScroll'), sec = sc.querySelector(`.rd-sec[data-i="${p.i}"]`), tn = sec && sec.querySelector('.rd-text').firstChild;
-  if (!tn || tn.nodeType !== 3 || !tn.length) return { i: p.i, off: 0 };
-  const y = sc.getBoundingClientRect().top + 8, rg = document.createRange();
-  const bot = k => { rg.setStart(tn, k); rg.setEnd(tn, k + 1); const r = rg.getBoundingClientRect(); return r.bottom; };
-  let a = 0, b = tn.length - 1; if (bot(b) <= y) return { i: p.i, off: b };
+  const sc = $('#rdScroll'), sec = sc.querySelector(`.rd-sec[data-i="${p.i}"]`), el = sec && sec.querySelector('.rd-text');
+  const len = el ? rdElLen(el) : 0; if (!len || el.querySelector('.muted')) return { i: p.i, off: 0 };
+  const y = sc.getBoundingClientRect().top + 8;
+  const bot = k => rdRangeAt(el, k).getBoundingClientRect().bottom;
+  const chr = k => { const at = rdAt(el, k); return at ? at[0].data[at[1]] : ''; };
+  let a = 0, b = len - 1; if (bot(b) <= y) return { i: p.i, off: b };
   while (a < b) { const m = (a + b) >> 1; if (bot(m) > y) b = m; else a = m + 1; }
-  while (a > 0 && tn.data[a - 1] !== '\n' && Math.abs(bot(a - 1) - bot(a)) < 2) a--;   // 行の頭にそろえる
+  while (a > 0 && chr(a - 1) !== '\n' && Math.abs(bot(a - 1) - bot(a)) < 2) a--;   // 行の頭にそろえる
   return { i: p.i, off: a };
 }
 function rdOffNow() { return rdSet().dir === 'v' ? { i: RD.vi, off: rdVOffAt(RD.vp) } : rdHOff(); }
 // 横書きで、章 i の n 文字目へ
 async function rdHGo(i, n) {
-  await rdShow(i, 0); const sc = $('#rdScroll'), sec = sc && sc.querySelector(`.rd-sec[data-i="${i}"]`), tn = sec && sec.querySelector('.rd-text').firstChild;
-  if (!tn || tn.nodeType !== 3 || !n) return;
-  const rg = document.createRange(), k = Math.min(n, tn.length - 1); rg.setStart(tn, k); rg.setEnd(tn, k + 1);
+  await rdShow(i, 0); const sc = $('#rdScroll'), sec = sc && sc.querySelector(`.rd-sec[data-i="${i}"]`), el = sec && sec.querySelector('.rd-text');
+  const len = el ? rdElLen(el) : 0; if (!len || !n || el.querySelector('.muted')) return;
+  const rg = rdRangeAt(el, Math.min(n, len - 1));
   RD.jumpAt = performance.now(); sc.scrollTop += rg.getBoundingClientRect().top - sc.getBoundingClientRect().top - (RD.bars ? 72 : 24);
   await rdFill(); RD.moved = 0; RD.jumpAt = performance.now(); rdUpdateBar(); rdSavePos();
 }
@@ -1385,9 +1475,9 @@ async function rdHGo(i, n) {
 function rdHMark() {
   const col = $('#reader .rd-col'); if (!col) return; const old = col.querySelector('.rd-hmark'); if (old) old.remove();
   const b = bmOf(workById(RD.wid)); if (!b) return; const ci = RD.chs.findIndex(c => c.id === b.ch);
-  const sec = col.querySelector(`.rd-sec[data-i="${ci}"]`), tn = sec && sec.querySelector('.rd-text').firstChild; if (!sec) return;
-  let top = sec.querySelector('.rd-text').getBoundingClientRect().top;
-  if (tn && tn.nodeType === 3 && tn.length) { const rg = document.createRange(), k = Math.min(b.off, tn.length - 1); rg.setStart(tn, k); rg.setEnd(tn, k + 1); top = rg.getBoundingClientRect().top; }
+  const sec = col.querySelector(`.rd-sec[data-i="${ci}"]`); if (!sec) return; const el = sec.querySelector('.rd-text');
+  let top = el.getBoundingClientRect().top; const len = el.querySelector('.muted') ? 0 : rdElLen(el);
+  if (len) top = rdRangeAt(el, Math.min(b.off, len - 1)).getBoundingClientRect().top;
   const m = document.createElement('div'); m.className = 'rd-hmark'; m.textContent = '◆'; m.title = 'しおり';
   m.style.top = (top - col.getBoundingClientRect().top) + 'px'; col.appendChild(m);
 }
@@ -1656,6 +1746,7 @@ const edText = $('#edText'), edTitle = $('#edTitle');
 let dirty = false, saveT = null, baseLen = 0, loadingKey = null;
 const loaded = { key: null, mtime: 0 };
 async function openChapter(wid, cid) {
+  castFlush();
   if (PM.on) { if (!await pmLeaveOK('章を開く')) return; PM.on = false; loaded.key = null; }
   await saveChapter();
   S.curWork = wid; S.curCh = cid; lsSet('ss.curWork', wid); lsSet('ss.curCh', cid); loaded.key = null;
@@ -1717,11 +1808,75 @@ edText.addEventListener('pointerup', e => {
 });
 edText.addEventListener('keydown', () => { endTap = false; endUntil = 0; });
 // 400-character manuscript sheets: 20 cells a line, a new line at every line break, an empty line counts as a line
-function genkoSheets(text) { if (!String(text).trim()) return 0; let lines = 0; for (const l of String(text).replace(/\r/g, '').split('\n')) lines += Math.max(1, Math.ceil(Array.from(l).length / 20)); return lines / 20; }
+function genkoSheets(text) { text = rubyBase(text); if (!String(text).trim()) return 0;   // v1.1.28: ルビの記号とふりがなは数えない
+  let lines = 0; for (const l of String(text).replace(/\r/g, '').split('\n')) lines += Math.max(1, Math.ceil(Array.from(l).length / 20)); return lines / 20; }
 function setCount(t) { const v = edText.value; if (PM.on) { $('#edCount').textContent = fmt(countChars(t ?? pmText())) + '字'; return; } $('#edCount').innerHTML = fmt(countChars(v)) + '字<span class="genko">原稿用紙 約' + (Math.round(genkoSheets(v) * 10) / 10).toFixed(1) + '枚</span>'; }
 function setSave(s, err) { const el = $('#edSave'); el.textContent = s; el.classList.toggle('err', !!err); }
 function markDirty() { dirty = true; setSave('未保存'); clearTimeout(saveT); saveT = setTimeout(saveChapter, 1200); setCount(); }
-function credit() { const len = countChars(edText.value); const d = len - baseLen; baseLen = len; if (d) addCredit(d); }
+function credit(type) {
+  const len = countChars(edText.value); const d = len - baseLen; baseLen = len;
+  const paste = type === 'insertFromPaste' || type === 'insertFromDrop' || pasteMark; pasteMark = false;
+  if (d > 0 && paste && (d >= CAST_MIN || CAST.pending > 0)) { castAdd(d); return; }
+  if (d < 0 && CAST.pending > 0) { const take = Math.min(-d, CAST.pending); CAST.pending -= take; castUpdate(); if (!CAST.pending) castCancel(); if (d + take) addCredit(d + take); return; }
+  if (d) addCredit(d);
+}
+/* ---------- v1.1.28 貼り付けの「詠唱」（鱗雲さんの案） ----------
+   100字以上を貼ると、すぐにはダメージにせず5秒の詠唱。終わったら初めてダメージになり、その日の目標と経験値に入る。
+   まちがえて大量に貼っても、5秒のうちに Ctrl+Z で戻せば何も入らない（詠唱中断）。
+   ・詠唱中にまた貼ったら同じ詠唱に足して5秒を数え直す ・詠唱中に打った字はふつうにすぐダメージ
+   ・詠唱中に消した分は、まずこれから入るダメージから引く（回復にはしない）
+   ・章を移る・ほかの画面へ行く・アプリを閉じる（隠れる）ときは、その場で発動 */
+const CAST_MIN = 100, CAST_MS = 5000;
+var CAST = { pending: 0, until: 0, t: null, tick: null };   // var: renderHP が起動直後に読むことがあるため
+let pasteMark = false;
+edText.addEventListener('paste', () => { pasteMark = true; setTimeout(() => { pasteMark = false; }, 0); });
+const castFx = document.createElement('div'); castFx.className = 'cast-fx'; castFx.hidden = true; castFx.setAttribute('aria-hidden', 'true');
+const castLab = document.createElement('div'); castLab.className = 'cast-lab'; castLab.hidden = true; castLab.setAttribute('role', 'status');
+$('#miniWrap').appendChild(castFx); $('#slimeFloat').appendChild(castLab);
+function castCircleSVG() {
+  // 二重の輪＋目盛り＋六芒星＋内側の輪＋六つの小円。外の輪（.gauge）が5秒で一周する
+  const R = 86, r2 = R - 12, P = (a, rr) => [rr * Math.cos(a), rr * Math.sin(a)].map(v => v.toFixed(1));
+  let ticks = ''; for (let i = 0; i < 36; i++) { const a = i * Math.PI / 18, [x1, y1] = P(a, R - 10), [x2, y2] = P(a, i % 3 ? R - 6 : R - 2); ticks += `M${x1} ${y1}L${x2} ${y2}`; }
+  const tri = off => [0, 1, 2].map(k => P((off + k * 120) * Math.PI / 180, r2).join(',')).join(' ');
+  const dots = [0, 1, 2, 3, 4, 5].map(k => { const [x, y] = P((-90 + k * 60) * Math.PI / 180, r2); return `<circle cx="${x}" cy="${y}" r="4" fill="#15110b"/>`; }).join('');
+  const C = (2 * Math.PI * (R + 8)).toFixed(1);
+  return `<svg viewBox="-110 -110 220 220"><g class="ring" fill="none" stroke="#f2c443"><circle r="${R}" stroke-width="2"/><circle r="${r2}" stroke-width="1"/><path d="${ticks}" stroke-width="1.4"/><polygon points="${tri(-90)}" stroke-width="1.6"/><polygon points="${tri(90)}" stroke-width="1.6"/><circle r="${r2 / 2}" stroke-width="1.2"/><g stroke-width="1.4">${dots}</g></g>`
+    + `<circle r="${R + 8}" fill="none" stroke="rgba(242,196,67,.18)" stroke-width="4"/><circle class="gauge" r="${R + 8}" fill="none" stroke="#f2c443" stroke-width="4" stroke-linecap="round" transform="rotate(-90)" style="stroke-dasharray:${C};stroke-dashoffset:${C};--c:${C}"/></svg>`;
+}
+function castShow() {
+  castFx.className = 'cast-fx'; castFx.innerHTML = castCircleSVG(); castFx.hidden = false;
+  void castFx.offsetWidth; castFx.classList.add('on');
+  $('#miniWrap').classList.add('casting');
+}
+function castUpdate() {
+  const p = P(); if (!p) return;
+  const left = Math.max(0, Math.ceil((CAST.until - performance.now()) / 1000));
+  castLab.hidden = !CAST.pending; $('#slimeFloat').classList.toggle('casting', !!CAST.pending);
+  castLab.innerHTML = CAST.pending ? `貼り付け ${fmt(CAST.pending)}字・詠唱 ${left}<span class="u">${IS_ANDROID ? '貼った文を消すと取り消し' : 'Ctrl+Z で取り消し'}</span>` : '';
+  renderHP();
+}
+function castAdd(d) {
+  const fresh = !CAST.pending; CAST.pending += d; CAST.until = performance.now() + CAST_MS;
+  clearTimeout(CAST.t); CAST.t = setTimeout(castFire, CAST_MS);
+  if (!CAST.tick) CAST.tick = setInterval(castUpdate, 250);
+  castShow();   // 貼るたびに魔法陣を出し直して、輪を最初から（数え直し）
+  if (fresh) mini.hit();
+  castUpdate();
+}
+function castStop() { clearTimeout(CAST.t); clearInterval(CAST.tick); CAST.t = CAST.tick = null; CAST.until = 0; $('#miniWrap').classList.remove('casting'); $('#slimeFloat').classList.remove('casting'); }
+function castFire() {
+  if (!CAST.pending) return; const n = CAST.pending; CAST.pending = 0; castStop();
+  castLab.hidden = true; castFx.classList.remove('on'); castFx.classList.add('fire'); setTimeout(() => { if (castFx.classList.contains('fire')) castFx.hidden = true; }, 700);
+  addCredit(n, true);
+}
+function castCancel() {
+  CAST.pending = 0; castStop(); renderHP();
+  castFx.classList.remove('on'); castFx.classList.add('break'); castLab.hidden = false; castLab.textContent = '詠唱中断';
+  setTimeout(() => { if (castFx.classList.contains('break')) castFx.hidden = true; if (!CAST.pending) castLab.hidden = true; }, 900);
+}
+const castFlush = () => { if (CAST.pending) castFire(); };
+document.addEventListener('visibilitychange', () => { if (document.hidden) castFlush(); });
+addEventListener('pagehide', castFlush); addEventListener('beforeunload', castFlush);
 edText.addEventListener('input', e => { if (!loaded.key) return; if (PM.on) { pmTouched(); srRefreshSoon(); return; } if (srMuted(e)) { markDirty(); baseLen = countChars(edText.value); setCount(); srRefreshSoon(); return; } srRefreshSoon(); markDirty(); zoneTouch(); queueSpark(/^delete/.test(e.inputType || '') ? 'heal' : 'magic'); if (e.isComposing) return; credit(e.inputType); });
 edText.addEventListener('compositionend', () => { if (!PM.on) credit('compositionend'); });
 function saveChapter() {
@@ -1746,7 +1901,7 @@ edTitle.addEventListener('change', async () => {
   catch (e) { edTitle.value = ch.title; fileErr(e, '章の名前を変えられませんでした'); }
 });
 $('#edWork').onclick = async () => { await saveChapter(); openWork(S.curWork); };
-$('#edCopy').onclick = () => copyText(edText.value);
+$('#edCopy').onclick = () => copyWithRuby(edText.value);
 $('#edExport').onclick = async () => { try { if (await api.saveText((edTitle.value || '無題') + '.md', edText.value)) toast('書き出しました'); } catch (e) { fileErr(e, '書き出せませんでした'); } };
 const step = d => { const ci = chapterInfo(); if (!ci) return; const n = ci.chs[ci.idx + d]; if (n) openChapter(ci.w.id, n.id); };
 $('#edPrev').onclick = () => step(-1); $('#edNext').onclick = () => step(1);
@@ -1799,6 +1954,65 @@ document.querySelectorAll('.ed-tools [data-wrap]').forEach(b => b.addEventListen
 document.querySelectorAll('.ed-tools [data-ins]').forEach(b => { b.addEventListener('mousedown', e => e.preventDefault()); b.addEventListener('click', () => { if (loaded.key) insertAtCaret(b.dataset.ins); }); });
 $('#edScene').addEventListener('mousedown', e => e.preventDefault());
 $('#edScene').addEventListener('click', insertScene);
+/* ---------- v1.1.28 ルビ：ボタン（Ctrl+R）と読みを入れる小さい窓 ----------
+   漢字を選んで押す → 「○○の読み」の窓 → Enter で、設定の書き方のルビに置き換える（字数は変わらない＝ダメージにならない）。
+   何も選ばずに押したら、空の枠（｜《》など）を入れて、親字を書く位置にカーソルを置く（空の枠は0字）。 */
+const rbPop = document.createElement('div'); rbPop.className = 'rb-pop'; rbPop.hidden = true;
+rbPop.innerHTML = '<span class="k"></span><span class="muted small">の読み</span><input class="input" id="rbIn" autocomplete="off" aria-label="ふりがな"><button type="button" class="btn sm gold" id="rbOk">入れる</button>';
+document.body.appendChild(rbPop);
+const RB = { a: 0, b: 0, base: '' };
+function rubyOpen() {
+  if (!loaded.key || PM.on || S.view !== 'editor') return;
+  const a = edText.selectionStart, b = edText.selectionEnd, sel = edText.value.slice(a, b);
+  const f = RUBY_FMTS[rubyFmt()];
+  if (!sel) { const [x, y, z] = f.empty; insertAtCaret(x + y + z, x.length); return; }
+  if (/\n/.test(sel)) { toast('ルビは1行の中の字に振ってください'); return; }
+  if (Array.from(sel).length > 30) { toast('ルビを振る字は30字までにしてください'); return; }
+  RB.a = a; RB.b = b; RB.base = sel;
+  rbPop.querySelector('.k').textContent = sel; const inp = rbPop.querySelector('#rbIn'); inp.value = '';
+  rbPop.hidden = false;
+  // 置き場所：PC は選んだ字の下、スマホは本文欄の上のほう（下はキーボードで隠れるため）
+  const r = edText.getBoundingClientRect(), vh = window.visualViewport ? window.visualViewport.height : innerHeight;
+  let x = r.left + 16, y = r.top + 8;
+  if (!IS_ANDROID) { try { const pt = caretPoint(); x = r.left + pt.x - 40; y = r.top + pt.y + 16; } catch (e) {} }
+  const w = rbPop.offsetWidth, h = rbPop.offsetHeight;
+  rbPop.style.left = Math.max(8, Math.min(x, innerWidth - w - 8)) + 'px';
+  rbPop.style.top = Math.max(8, Math.min(y, vh - h - 8)) + 'px';
+  inp.focus();
+}
+function rubyClose(back) { if (rbPop.hidden) return; rbPop.hidden = true; if (back) { edText.focus({ preventScroll: true }); edText.setSelectionRange(RB.a, RB.b); } }
+function rubyDo() {
+  const r = rbPop.querySelector('#rbIn').value.trim(); if (!r) { rubyClose(true); return; }
+  rubyClose(false); edText.focus({ preventScroll: true }); edText.setSelectionRange(RB.a, RB.b);
+  insertAtCaret(RUBY_FMTS[rubyFmt()].make(RB.base, r));
+}
+rbPop.querySelector('#rbOk').addEventListener('mousedown', e => e.preventDefault());
+rbPop.querySelector('#rbOk').addEventListener('click', rubyDo);
+rbPop.querySelector('#rbIn').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); rubyDo(); }
+  else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); rubyClose(true); }
+});
+rbPop.querySelector('#rbIn').addEventListener('blur', () => setTimeout(() => { if (!rbPop.contains(document.activeElement)) rubyClose(false); }, 150));
+$('#edRuby').addEventListener('mousedown', e => e.preventDefault());
+$('#edRuby').addEventListener('click', rubyOpen);
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && (e.key === 'r' || e.key === 'R') && S.view === 'editor' && loaded.key && !PM.on) { e.preventDefault(); if (document.activeElement === edText) rubyOpen(); }
+});
+/* v1.1.28 全文コピー：本文にルビがあるときだけ「どの形でコピーしますか」の窓を出す。前回選んだ形が光っていて、Enter でそのまま */
+const RUBY_COPY = [['asis', 'そのまま（書いたとおり）'], ['kakuyomu'], ['pixiv'], ['alice'], ['html'], ['plain', 'ルビを外す（本文だけ）']];
+function copyWithRuby(text) {
+  const n = rubyCount(text); if (!n) return copyText(text);
+  const first = rubySplit(text).find(x => x.b != null);
+  const last = P().settings.rubyCopy && RUBY_COPY.some(([k]) => k === P().settings.rubyCopy) ? P().settings.rubyCopy : 'asis';
+  const ex = k => k === 'asis' ? first.src : k === 'plain' ? first.b : RUBY_FMTS[k].make(first.b, first.r);
+  const opts = RUBY_COPY.map(([k, nm]) => `<label class="cp-opt"><input type="radio" name="rbcp" value="${k}"${k === last ? ' checked' : ''}><span class="nm">${esc(nm || RUBY_FMTS[k].name)}</span><code>${esc(ex(k))}</code></label>`).join('');
+  openDlg(`<div class="dlg rb-copy"><h3>全文コピー</h3><p style="margin:0">ルビが ${fmt(n)} か所あります。どの形でコピーしますか？</p><div class="cp-list">${opts}</div><div class="row"><span class="spacer"></span><button class="btn ghost" data-close>やめる</button><button class="btn gold" id="rbCpOk">コピーする</button></div></div>`, d => {
+    const go = () => { const v = (d.querySelector('input[name="rbcp"]:checked') || {}).value || 'asis'; P().settings.rubyCopy = v; saveProgress(); closeDlg(); copyText(rubyConvert(text, v)); };
+    d.querySelector('#rbCpOk').addEventListener('click', go);
+    d.querySelectorAll('input[name="rbcp"]').forEach(r => r.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go(); } }));
+    const on = d.querySelector('input[name="rbcp"]:checked'); setTimeout(() => on && on.focus(), 0);
+  });
+}
 /* ---------- plot mode (v1.1.4): the plot is written in the same editor, saved only when asked ---------- */
 const DEF_TAGS = ['【公式】', '【創作設定】', '【公式補完】', '【要Web確認】', '【要INDEX確認】', '【INDEX候補】'];
 const plotTags = () => { const t = P().settings.plotTags; return Array.isArray(t) ? t : DEF_TAGS; };
@@ -1894,6 +2108,7 @@ async function pmEnter(wid) {
   if (!wid || !workById(wid)) { toast('書斎で作品を開いてから選んでください'); return; }
   if (PM.on && PM.wid === wid) { if (S.view !== 'editor') setView('editor'); return; }
   if (PM.on && !await pmLeaveOK('切り替える')) return;
+  castFlush();
   if (!PM.on) { await saveChapter(); await memoSave(); }
   PM.on = true; PM.wid = wid; PM.savedAt = ''; loaded.key = null; PM.wy = pmUsesWy();
   if (S.view === 'editor') renderEditor(); else setView('editor');
@@ -3019,6 +3234,7 @@ function renderSettings() {
   if (!api.relocatePick) $('#sMove').hidden = true;
   if (IS_ANDROID) { $('#sTrashPanel').hidden = false; renderTrash(); }
   $('#sScene').value = P().settings.scene;
+  $('#sRuby').value = rubyFmt();
   $('#sFx').checked = !!P().settings.fx;
   $('#sChDate').checked = !!P().settings.chDate;
   $('#sCountWs').checked = !!P().settings.countWs;
@@ -3042,6 +3258,7 @@ document.querySelectorAll('input[name=sPmTag]').forEach(r => r.addEventListener(
 $('#sGoal').addEventListener('change', e => { let v = Math.round(Number(e.target.value) / 100) * 100; v = Math.min(50000, Math.max(100, v || 1000)); e.target.value = v; P().goal = v; saveProgress(true); renderHP(); maybeKill(); toast('目標を' + fmt(v) + '字にしました'); });
 $('#sDay').addEventListener('change', e => { P().dayStart = Number(e.target.value); saveProgress(true); renderHP(); });
 $('#sFont').addEventListener('change', e => { P().settings.font = e.target.value; saveProgress(); applySettings(); });
+$('#sRuby').addEventListener('change', e => { P().settings.rubyFmt = RUBY_FMTS[e.target.value] ? e.target.value : 'kakuyomu'; saveProgress(); });
 $('#sScene').addEventListener('change', e => { P().settings.scene = e.target.value || '　＊　＊　＊'; e.target.value = P().settings.scene; saveProgress(); });
 $('#sFx').addEventListener('change', e => { P().settings.fx = e.target.checked; saveProgress(); });
 $('#sChDate').addEventListener('change', e => { P().settings.chDate = e.target.checked; saveProgress(); });
@@ -3065,9 +3282,17 @@ function bgmPriceFix(p) {
   p.bgm116 = true; p.coins = (p.coins || 0) + refund;
   return refund;
 }
+// v1.1.28: 単色スライム（旧「夕焼け」＝橙、旧「夜」＝闇）を120にした差額を、前の値段で買っていた人に一度だけ返す（bgmPriceFix と同じ考え）
+function slimePriceFix(p) {
+  if (!p || p.slime128) return 0;
+  const refund = (p.owned.slime || []).reduce((a, id) => a + Math.max(0, (SLIME_OLD_PRICE[id] || 0) - priceOf('slime', id)), 0);
+  p.slime128 = true; p.coins = (p.coins || 0) + refund;
+  return refund;
+}
 async function afterProgressLoad() {
-  const rf = bgmPriceFix(S.progress); await saveProgress(true);
+  const rf = bgmPriceFix(S.progress), rs = slimePriceFix(S.progress); await saveProgress(true);
   if (rf) { renderHeader(); toast('BGMの値下げに合わせて、差額の ' + fmt(rf) + ' コインを返しました'); }
+  if (rs) { renderHeader(); setTimeout(() => toast('スライムの値下げ（橙・闇は120に）に合わせて、差額の ' + fmt(rs) + ' コインを返しました'), rf ? 3200 : 0); }
 }
 function priceOf(cat, id) { const list = catalog(cat); const it = list.find(x => x.id === id); return it ? it.price : ((RETIRED[cat] || {})[id] || 0); }
 // Coins only come from kills and only go to purchases, so after merging both sides they can be recomputed exactly.
@@ -3147,7 +3372,7 @@ $('#sRootChange').addEventListener('click', async () => {
   try {
     const r = await api.chooseRoot(); if (!r) return;
     S.root = r; const prog = await api.readProgress();
-    if (prog) { S.progress = withDefaults(prog); adoptLegacy(S.progress); sumLedgers(S.progress); if (!S.progress.bgm116) await afterProgressLoad(); } else await saveProgress(true);
+    if (prog) { S.progress = withDefaults(prog); adoptLegacy(S.progress); sumLedgers(S.progress); if (!S.progress.bgm116 || !S.progress.slime128) await afterProgressLoad(); } else await saveProgress(true);
     S.curWork = S.curCh = null; loaded.key = null; S.openWork = null;
     await refreshWorks(); renderSettings(); renderHeader(); renderHP();
     toast(prog ? 'このフォルダの記録を読み込みました' : '保存先を変えました。コインや記録は引き継いでいます');
@@ -3640,7 +3865,7 @@ $('#bgmBtn').addEventListener('click', () => {
     S.root = await api.root();
     const prog = await api.readProgress();
     S.progress = withDefaults(prog); adoptLegacy(S.progress); sumLedgers(S.progress);
-    if (!prog || !S.progress.bgm116) await afterProgressLoad();
+    if (!prog || !S.progress.bgm116 || !S.progress.slime128) await afterProgressLoad();
   } catch (e) { S.progress = withDefaults(null); fileErr(e, '保存先を準備できませんでした'); }
   renderHeader(); renderHP();
   await refreshWorks();

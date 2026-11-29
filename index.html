@@ -224,6 +224,7 @@ body.in-zone #slimeFloat .mini-slime{filter:drop-shadow(0 0 6px rgba(242,196,67,
         <button class="btn sm sym" data-wrap="（|）" title="丸かっこ">（）</button>
         <button class="btn sm sym" data-ins="……" title="三点リーダー2つ">……</button>
         <button class="btn sm sym" data-ins="──" title="ダッシュ2つ">──</button>
+        <button class="btn sm sym" id="edRuby" title="ルビ（漢字を選んでから。Ctrl+R）">ルビ</button>
         <span class="tool-sep"></span>
         <button class="btn sm" id="edScene" title="場面転換を入れる（Ctrl+Shift+Enter）">＊ 場面転換</button>
         <span class="spacer"></span>
@@ -373,6 +374,7 @@ body.in-zone #slimeFloat .mini-slime{filter:drop-shadow(0 0 6px rgba(242,196,67,
 　答える者はいない。</div><p class="note">本文の書体・文字の大きさ・行間をそのまま映します。プロットの欄の行間も同じ割合で変わります。</p></div>
         <label class="check"><input type="checkbox" id="sFx"> 打つたびに火花を散らす（色は商店で）</label>
         <label class="check"><input type="checkbox" id="sChDate"> 作品ページの章の一覧に、最後に書いた日時を出す</label>
+        <div class="field"><label for="sRuby">ルビの書き方（「ルビ」ボタンで入る形）</label><select class="input" id="sRuby"><option value="kakuyomu">カクヨム・なろう　｜漢字《かんじ》</option><option value="pixiv">pixiv　[[rb:漢字 &gt; かんじ]]</option><option value="alice">Alice+　[#ruby=漢字_かんじ#]</option><option value="html">HTML　&lt;ruby&gt;漢字&lt;rt&gt;かんじ&lt;/rt&gt;&lt;/ruby&gt;</option></select><p class="note">どの書き方で書いたルビも、閲覧モードではルビとして表示し、全文コピーのときに好きな書き方へ変えられます。ルビの記号とふりがなは字数に数えません（数えるのはルビを振った字だけ）。</p></div>
         <div class="field"><label for="sScene">場面転換の記号</label><input class="input" id="sScene" placeholder="　＊　＊　＊"></div>
         <label class="check"><input type="checkbox" id="sCountWs"> 空白と改行も字数に数える</label>
         <p class="note">オンにすると、執筆画面の字数・スライムへのダメージ・章の一覧・背表紙の太さが、全部この数え方になります（空行も1字）。オフは今までどおり、空白と改行を数えません。貼り付けもダメージになり、消した分はスライムが回復します。mdの取り込みはダメージになりません。</p>
@@ -445,6 +447,27 @@ body.in-zone #slimeFloat .mini-slime{filter:drop-shadow(0 0 6px rgba(242,196,67,
             <li>置き換えで増えたり減ったりした字は、討伐のダメージにも回復にも数えません。</li>
             <li>プロットモードでも同じように使えます。</li>
             <li><span class="muted">スマホ：「執筆」タブを長押しして「検索・置き換え」を選びます。</span></li>
+          </ul>
+        </details>
+        <details>
+          <summary>ルビ（ふりがな）</summary>
+          <ul>
+            <li>本文の漢字を選んでから、記号の並びの「ルビ」（PCは <b>Ctrl+R</b> でも）を押すと「○○の読み」の欄が出ます。読みを打って Enter で、ルビの書き方に置き換わります。</li>
+            <li>何も選ばずに押すと、空の枠（例：｜《》）を入れます。｜と《のあいだに漢字、《》の中に読みを書きます。</li>
+            <li>書き方は設定の「エディタ」の「ルビの書き方」で選びます（カクヨム・なろう／pixiv／Alice+／HTML）。どの書き方で書いたルビも、閲覧モードではふりがなとして表示します。</li>
+            <li>「全文コピー」と作品ページの「作品の全文をコピー」は、本文にルビがあるときだけ「どの形でコピーしますか」と聞きます。投稿するサイトの形を選べば、そのまま貼れます。「ルビを外す」で本文だけにもできます。前回選んだ形が最初から選ばれていて、Enter でそのままコピーします。</li>
+            <li>ルビの記号とふりがなは字数に数えません（数えるのはルビを振った字だけ）。ルビを入れても、討伐のダメージにはなりません。</li>
+            <li>｜を省いた「漢字《かんじ》」の形は、ルビとして読みません（《》を普通のかっこに使っていても大丈夫なように）。</li>
+          </ul>
+        </details>
+        <details>
+          <summary>貼り付けの「詠唱」とレベル</summary>
+          <ul>
+            <li>100字以上を貼り付けると、魔法陣が出て5秒の「詠唱」になります。5秒たつと発動して、そこで初めてダメージになり、その日の目標と経験値に入ります。</li>
+            <li>まちがえて貼ったときは、詠唱中に Ctrl+Z で戻せば「詠唱中断」になり、何も入りません。<span class="muted">スマホ：詠唱中に貼った文を消せば、同じように取り消せます。</span></li>
+            <li>詠唱中にまた貼ると、同じ詠唱に足して5秒を数え直します。詠唱中に打った字は、すぐダメージになります。詠唱中に消した分は、これから入るダメージから引きます。</li>
+            <li>詠唱中に章を移ったり、ほかの画面へ行ったり、アプリを閉じたりすると、その場で発動します。</li>
+            <li>消すとスライムのHPは回復しますが、<b>累計の字数とレベルは下がりません</b>（書いたことは書いたので）。</li>
           </ul>
         </details>
         <details>
@@ -522,7 +545,7 @@ body.in-zone #slimeFloat .mini-slime{filter:drop-shadow(0 0 6px rgba(242,196,67,
   <div class="sf-live" id="sfLive">
     <div class="hpbox">
       <div class="hpbar" id="miniHp"><i style="width:100%"></i></div>
-      <div class="hptext"><span>HP <b id="miniDmg">1000</b> / <span id="miniGoal">1000</span></span><span id="miniState"></span></div>
+      <div class="hptext"><span>HP <b id="miniDmg">1000</b><span class="sl"> / <span id="miniGoal">1000</span></span></span><span id="miniState"></span></div>
     </div>
     <div class="mini-wrap" id="miniWrap"><canvas class="mini-slime" id="miniSlime" width="96" height="72"></canvas></div>
   </div>

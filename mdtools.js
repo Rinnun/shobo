@@ -13,7 +13,10 @@ function sanitize(name) {
 }
 // v1.1.12: setting「空白と改行も字数に数える」(the app sets it through api.setCountMode)
 let countWs = false;
-const countChars = s => countWs ? Array.from(String(s || '').replace(/\r/g, '')).length : Array.from(String(s || '').replace(/[\s　]/g, '')).length;
+// v1.1.28: ルビは振った字だけ数える（記号とふりがなは数えない。renderer.js の RUBY_SRC と同じ）
+const RUBY_SRC = '[｜|]([^｜|《》\\n]{0,60}?)《([^《》\\n]{0,60}?)》|\\[\\[rb:[ 　]*([^\\]>\\n]{0,60}?)[ 　]*>[ 　]*([^\\]\\n]{0,60}?)[ 　]*\\]\\]|\\[#ruby=([^_#\\]\\n]{0,60}?)_([^#\\]\\n]{0,60}?)#\\]|<ruby>([^<\\n]{0,60}?)(?:<rp>[^<\\n]*<\\/rp>)?<rt>([^<\\n]{0,60}?)<\\/rt>(?:<rp>[^<\\n]*<\\/rp>)?<\\/ruby>';
+const rubyBase = s => String(s || '').replace(new RegExp(RUBY_SRC, 'g'), (...a) => { for (let i = 1; i < 9; i += 2) if (a[i] != null) return a[i]; return ''; });
+const countChars = s => { s = rubyBase(s); return countWs ? Array.from(String(s || '').replace(/\r/g, '')).length : Array.from(String(s || '').replace(/[\s　]/g, '')).length; };
 const setCountWs = ws => { ws = !!ws; const changed = ws !== countWs; countWs = ws; return changed; };
 const baseName = f => String(f || '無題').replace(CH_RE, '');
 const trimBlank = s => s.replace(/^\s*\n/, '').replace(/\s+$/, '');

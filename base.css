@@ -749,3 +749,55 @@ body.reading{overflow:hidden}
 .rd-bmrow .bd{color:var(--muted);font-size:11.5px;white-space:nowrap}
 .rd-bm .row{gap:8px;margin-bottom:8px}
 @media (max-width:520px){ .rd-bm{left:12px;right:12px;width:auto} .rd-bar.top{gap:6px} }
+
+/* ---------- v1.1.28: 単色「蜜柑」（題字は焦げ茶。金の題字は明るいオレンジの上で沈むため） ---------- */
+.sp-mikan{background:radial-gradient(ellipse at 30% 18%,rgba(255,255,255,.08),transparent 45%),linear-gradient(90deg,#7e3a0c,#e0812a 45%,#80390c);color:#2e1406}
+.sp-mikan .sp-title,.fcover.sp-mikan .fc-t{color:#2e1406;text-shadow:0 1px 0 rgba(255,220,170,.3)}
+
+/* ---------- v1.1.28: ルビ（読みを入れる小さい窓・全文コピーの窓・閲覧モードのふりがな） ---------- */
+.rb-pop{position:fixed;z-index:60;display:flex;gap:8px;align-items:center;white-space:nowrap;background:#1a150e;border:1px solid var(--gold-deep);border-radius:10px;padding:10px 12px;box-shadow:0 8px 30px rgba(0,0,0,.65);font-size:14px}
+.rb-pop[hidden]{display:none}
+.rb-pop .k{color:var(--gold);font-family:var(--font-mincho);font-weight:700;max-width:12em;overflow:hidden;text-overflow:ellipsis}
+.rb-pop .input{width:150px;padding:6px 8px}
+.rb-copy{max-width:540px}
+.rb-copy .cp-list{display:flex;flex-direction:column;gap:2px}
+.cp-opt{display:grid;grid-template-columns:20px 12.5em 1fr;gap:8px;align-items:center;padding:7px 10px;border:1px solid transparent;border-radius:8px;font-size:14px;cursor:pointer}
+.cp-opt:has(input:checked){border-color:var(--gold-deep);background:#21190b}
+.cp-opt input{accent-color:var(--gold);margin:0}
+.cp-opt code{font-size:12.5px;color:#cdbb92;word-break:break-all}
+@media (max-width:520px){.cp-opt{grid-template-columns:20px 1fr}.cp-opt code{grid-column:2}}
+.reader ruby rt{font-size:.5em;color:#cdbb92;letter-spacing:0;font-weight:400}
+
+/* ---------- v1.1.28: 貼り付けの「詠唱」（魔法陣・HPバーの予定の帯・札） ---------- */
+#miniHp{position:relative}
+.hpbar>b.pend{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(135deg,rgba(255,226,150,.9) 0 4px,rgba(255,226,150,.25) 4px 8px)}
+.hpbar>b.pend[hidden]{display:none}
+#miniState .pend-t{color:var(--gold);font-variant-numeric:tabular-nums}
+#slimeFloat.casting .hptext .sl{display:none}   /* 詠唱中は「HP 2,999 → 2,849」（目標の字数は隠す） */
+.cast-fx{position:absolute;left:50%;top:50%;width:112px;height:112px;margin:-50px 0 0 -56px;pointer-events:none;z-index:2}
+.cast-fx[hidden]{display:none}
+.cast-fx svg{width:100%;height:100%;display:block;overflow:visible;filter:drop-shadow(0 0 5px rgba(242,196,67,.75))}
+.cast-fx.on svg{animation:castIn .32s cubic-bezier(.2,1.6,.4,1) both}
+.cast-fx.on .ring{animation:castSpin 6s linear infinite;transform-origin:0 0}
+.cast-fx.on .gauge{animation:castGauge 5s linear forwards}
+.cast-fx.fire svg{animation:castFire .7s ease-out forwards}
+.cast-fx.fire .gauge{stroke-dashoffset:0!important}
+.cast-fx.break svg{animation:castBreak .8s ease-in forwards}
+@keyframes castIn{from{transform:scale(2.3);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes castSpin{to{transform:rotate(360deg)}}
+@keyframes castGauge{to{stroke-dashoffset:0}}
+@keyframes castFire{0%{transform:scale(1);opacity:1;filter:drop-shadow(0 0 5px rgba(242,196,67,.75)) brightness(1)}35%{filter:drop-shadow(0 0 18px rgba(255,236,170,1)) brightness(1.8)}100%{transform:scale(1.35);opacity:0}}
+@keyframes castBreak{0%{transform:scale(1) rotate(0);opacity:1}25%{transform:scale(1.04) rotate(-4deg)}100%{transform:scale(.9) rotate(8deg);opacity:0;filter:blur(2px)}}
+.mini-wrap.casting .mini-slime{animation:castShake .14s linear infinite}
+@keyframes castShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-2px)}75%{transform:translateX(2px)}}
+.cast-lab{margin-top:20px;font-size:11.5px;color:var(--gold);background:rgba(13,11,7,.85);border:1px solid #6a5420;border-radius:999px;padding:1px 9px;white-space:nowrap;text-align:center;line-height:1.5}
+.cast-lab[hidden]{display:none}
+.cast-lab .u{display:block;font-size:10.5px;color:var(--muted)}
+.dmg.big{font-size:26px;color:#fff1b8;text-shadow:0 0 10px #f2c443,0 2px 0 #7a4a06;animation:floatBig 1.6s ease-out forwards;z-index:3}
+@keyframes floatBig{0%{opacity:0;transform:translate(-50%,6px) scale(.6)}15%{opacity:1;transform:translate(-50%,0) scale(1.15)}30%{transform:translate(-50%,-4px) scale(1)}100%{opacity:0;transform:translate(-50%,-30px)}}
+@media (prefers-reduced-motion:reduce){
+  .cast-fx.on svg{animation:none}
+  .cast-fx.on .ring{animation:none}
+  .mini-wrap.casting .mini-slime{animation:none}
+  .cast-fx.fire svg,.cast-fx.break svg{animation-duration:.01s}
+}
