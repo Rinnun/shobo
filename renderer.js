@@ -1788,11 +1788,11 @@ async function renderEditor() {
       const r = await api.readChapter(w.id, ch.id);
       if (loadingKey !== key) return;
       edText.value = r.text; loaded.key = key; loaded.mtime = r.mtime; baseLen = countChars(r.text); dirty = false; setSave('');
-      edText.focus(); caretToEnd(); askEnd();
+      enterEnd(false);
     } catch (e) { fileErr(e, '章を開けませんでした'); }
     finally { if (loadingKey === key) loadingKey = null; }
   }
-  else if (S.enterEnd && loaded.key === key) { edText.focus({ preventScroll: true }); caretToEnd(); askEnd(); }
+  else if (S.enterEnd && loaded.key === key) enterEnd(true);
   S.enterEnd = false;
   setCount();
   sideRender();
@@ -1804,6 +1804,13 @@ async function renderEditor() {
 let endUntil = 0, endTap = false;
 function caretToEnd() { const n = edText.value.length; edText.setSelectionRange(n, n); edText.scrollTop = edText.scrollHeight; }
 function askEnd() { endTap = true; endUntil = performance.now() + 1500; }
+/* v1.1.30: スマホは執筆画面に入っただけではキーボードを出さない（鱗雲さんの希望）。キャレットと表示は一番下に置いておき、
+   最初のタップでキーボードが出たときも、上の仕組みで一番下へ戻す。PC は今まで通りすぐ書ける。 */
+function enterEnd(keepScroll) {
+  if (IS_ANDROID) { if (document.activeElement === edText) edText.blur(); }
+  else if (keepScroll) edText.focus({ preventScroll: true }); else edText.focus();
+  caretToEnd(); askEnd();
+}
 edText.addEventListener('pointerup', e => {
   if (!endTap || e.pointerType === 'mouse' || PM.on) return;
   endTap = false; endUntil = performance.now() + 1500;   // キーボードが出るまで、もう少し見張る
@@ -3231,11 +3238,109 @@ function equip(cat, id) {
 }
 
 /* ---------- settings ---------- */
+/* ---------- v1.1.31：自動同期の試し（スマホだけ。window.shoboDrive は android/www/drive-sync.js） ----------
+   ドライブの本棚を「見るだけ」。ドライブにもスマホの中の原稿にも書き込まない。
+   ログインしたアカウントと選んだ本棚は、この端末の localStorage「ss.drive」に覚える（トークンは覚えない）。 */
+const DV = { busy: false, view: null, open: {}, msg: '', err: '' };
+const dvState = () => lsGet('ss.drive', {}) || {};
+const dvSave = st => lsSet('ss.drive', st);
+const dvTime = t => { const d = new Date(t); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0'); };
+const dvErr = e => (e && e.code === 'CANCELED') ? 'ログインをやめました' : (e && e.code === 'NEED_CONSENT') ? 'もう一度ログインしてください' : ((e && e.message) || 'うまくいきませんでした');
+function renderDrive() {
+  const panel = $('#sDrivePanel'); if (!panel) return;
+  const D = window.shoboDrive; panel.hidden = !D; if (!D) return;
+  const st = dvState(), body = $('#sDriveBody');
+  const acct = st.email ? `<div class="sy-acct"><div class="av">${esc((st.name || st.email).slice(0, 1))}</div><div class="t">ログイン中<br><span class="muted">${esc(st.email)}</span></div><button class="btn sm" id="dvOut">ログアウト</button></div>` : '';
+  const msg = (DV.err ? `<p class="sy-err">${esc(DV.err)}</p>` : '') + (DV.msg ? `<p class="sy-ok">${esc(DV.msg)}</p>` : '');
+  if (!st.email) {
+    body.innerHTML = `<p class="note">ドライブの本棚と、このスマホを直接つなぎます。今は試しの段階なので、ドライブの本棚を<b>見るだけ</b>で、書き換えはしません。</p>
+      <div class="row"><button class="btn" id="dvIn" ${DV.busy ? 'disabled' : ''}>${DV.busy ? 'ログイン中…' : 'Googleでログイン'}</button></div>${msg}
+      <p class="note">ログインすると「Google はこのアプリを確認していません」の画面が出ます。「詳細」→「蛇喰鷲書房（安全ではないページ）に移動」で進んでください（自分たちで作ったアプリなので大丈夫です）。</p>`;
+  } else if (!st.shelfId) {
+    body.innerHTML = acct + `<div class="field"><label>本棚のフォルダ</label><div class="sy-shelf muted">まだ選んでいません</div></div><div class="row"><button class="btn sm" id="dvPick">選ぶ</button></div>${msg}`;
+  } else {
+    let list = '';
+    if (DV.view) {
+      list = `<ul class="sy-list" id="dvList">` + (DV.view.length ? DV.view.map(w => {
+        const on = DV.open[w.id];
+        return `<li data-dvw="${esc(w.id)}"><span class="ic">${on ? '▾' : '▸'}</span><span class="n">${esc(w.name)}</span><span class="m">${w.chapters.length}章${w.latest ? '・最新 ' + dvTime(w.latest) : ''}</span></li>`
+          + (on ? (w.chapters.length ? w.chapters.map(c => `<li class="sub" data-dvc="${esc(c.id)}" data-dvn="${esc(c.name)}"><span class="n">${esc(c.name.replace(/\.(md|txt)$/i, ''))}</span><span class="m">${dvTime(c.mtime)}</span></li>`).join('') : '<li class="sub none">章がありません</li>') : '');
+      }).join('') : '<li class="none">作品のフォルダがありません</li>') + `</ul><p class="note">章を押すと、ドライブにある今の本文の頭の方を見られます（試し）。スマホの中の原稿には何もしません。</p>`;
+    }
+    body.innerHTML = acct + `<div class="field"><label>本棚のフォルダ</label><div class="sy-shelf">${esc((st.shelfPath || []).join(' ／ '))}</div></div>
+      <div class="row"><button class="btn sm" id="dvPick">選び直す</button><button class="btn sm" id="dvLook" ${DV.busy ? 'disabled' : ''}>${DV.busy ? '読んでいます…' : '本棚を見る（試し）'}</button></div>${msg}${list}`;
+  }
+  const on = (id, f) => { const b = $('#' + id); if (b) b.onclick = f; };
+  on('dvIn', dvLogin); on('dvOut', dvLogout); on('dvPick', dvPick); on('dvLook', dvLook);
+  const ul = $('#dvList');
+  if (ul) ul.onclick = e => {
+    const w = e.target.closest('[data-dvw]'); if (w) { DV.open[w.dataset.dvw] = !DV.open[w.dataset.dvw]; renderDrive(); return; }
+    const c = e.target.closest('[data-dvc]'); if (c) dvPeek(c.dataset.dvc, c.dataset.dvn);
+  };
+}
+async function dvLogin() {
+  if (DV.busy) return; DV.busy = true; DV.err = DV.msg = ''; renderDrive();
+  try { const me = await window.shoboDrive.login(); dvSave(Object.assign(dvState(), { email: me.email || '（メールを読めませんでした）', name: me.name || '' })); DV.msg = 'ログインできました'; }
+  catch (e) { DV.err = dvErr(e); }
+  finally { DV.busy = false; renderDrive(); }
+}
+async function dvLogout() {
+  if (!(await confirmDlg('ログアウト', 'このスマホとドライブのつながりを切ります。もう一度使うときは、またログインと同意の画面が出ます。', 'ログアウトする'))) return;
+  try { await window.shoboDrive.logout(); } catch (e) {}
+  dvSave({}); DV.view = null; DV.open = {}; DV.err = ''; DV.msg = 'ログアウトしました'; renderDrive();
+}
+async function dvLook() {
+  const st = dvState(); if (!st.shelfId || DV.busy) return;
+  DV.busy = true; DV.err = DV.msg = ''; renderDrive();
+  try {
+    DV.view = await window.shoboDrive.shelf(st.shelfId);
+    const n = DV.view.reduce((k, w) => k + w.chapters.length, 0), d = new Date();
+    DV.msg = `✓ 読めました（${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}）　作品 ${DV.view.length}・章 ${n}`;
+  } catch (e) { DV.err = dvErr(e); DV.view = null; }
+  finally { DV.busy = false; renderDrive(); }
+}
+async function dvPeek(id, name) {
+  openDlg(`<div class="dlg"><h3>${esc(String(name).replace(/\.(md|txt)$/i, ''))}</h3><p class="note">ドライブから読んでいます…</p><div class="row"><span class="spacer"></span><button class="btn ghost" data-close>閉じる</button></div></div>`);
+  try {
+    const t = await window.shoboDrive.head(id, 300);
+    const p = dlg.querySelector('.note'); if (!p) return;
+    p.outerHTML = `<pre class="sy-head">${esc(t) || '（空っぽの章です）'}${t.length >= 300 ? '\n……' : ''}</pre><p class="note">ドライブにある今の中身の、頭の約300字です。</p>`;
+  } catch (e) { const p = dlg.querySelector('.note'); if (p) { p.className = 'sy-err'; p.textContent = dvErr(e); } }
+}
+// 本棚のフォルダを選ぶ：マイドライブから下へたどる。中に「_書房の記録」があるフォルダには「本棚」の札
+function dvPick() {
+  const path = [{ id: 'root', name: 'マイドライブ' }];
+  const draw = async () => {
+    const cur = path[path.length - 1];
+    openDlg(`<div class="dlg sy-pick"><h3>本棚のフォルダを選ぶ</h3><div class="sy-crumb">${path.map((p, i) => i === path.length - 1 ? `<b>${esc(p.name)}</b>` : esc(p.name)).join(' ／ ')}</div>
+      <ul class="sy-list" id="dvFolders"><li class="none">読んでいます…</li></ul>
+      <p class="note">「本棚」の札は、中に「_書房の記録」があるフォルダに付きます。</p>
+      <div class="row"><span class="spacer"></span><button class="btn ghost" data-close>やめる</button><button class="btn gold" id="dvHere" ${path.length < 2 ? 'disabled' : ''}>開いているフォルダを本棚にする</button></div></div>`, d => {
+      d.querySelector('#dvHere').onclick = () => {
+        dvSave(Object.assign(dvState(), { shelfId: cur.id, shelfPath: path.map(p => p.name) }));
+        DV.view = null; DV.open = {}; DV.err = ''; DV.msg = '本棚を選びました。「本棚を見る（試し）」で中を確かめられます'; closeDlg(); renderDrive();
+      };
+    });
+    let kids;
+    try { kids = await window.shoboDrive.folders(cur.id); }
+    catch (e) { const ul = dlg.querySelector('#dvFolders'); if (ul) ul.innerHTML = `<li class="none sy-err">${esc(dvErr(e))}</li>`; return; }
+    const ul = dlg.querySelector('#dvFolders'); if (!ul || path[path.length - 1] !== cur) return;
+    ul.innerHTML = (path.length > 1 ? '<li data-up="1"><span class="ic">↰</span><span class="n">上のフォルダへ</span></li>' : '')
+      + (kids.length ? kids.map((k, i) => `<li data-i="${i}"><span class="ic">▸</span><span class="n">${esc(k.name)}${k.shelf ? '<span class="sy-badge">本棚</span>' : ''}</span></li>`).join('') : '<li class="none">中にフォルダがありません</li>');
+    ul.onclick = e => {
+      if (e.target.closest('[data-up]')) { path.pop(); draw(); return; }
+      const li = e.target.closest('[data-i]'); if (!li) return;
+      path.push(kids[+li.dataset.i]); draw();
+    };
+  };
+  draw();
+}
 function renderSettings() {
   if (api.version && !S.ver) api.version().then(v => { S.ver = v; $('#sVer').textContent = '蛇喰鷲書房 ' + v.platform + '　バージョン ' + v.version; }).catch(() => {});
   else if (S.ver) $('#sVer').textContent = '蛇喰鷲書房 ' + S.ver.platform + '　バージョン ' + S.ver.version;
   if (!api.relocatePick) $('#sMove').hidden = true;
   if (IS_ANDROID) { $('#sTrashPanel').hidden = false; renderTrash(); }
+  renderDrive();
   $('#sScene').value = P().settings.scene;
   $('#sRuby').value = rubyFmt();
   $('#sFx').checked = !!P().settings.fx;

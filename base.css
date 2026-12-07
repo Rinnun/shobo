@@ -801,3 +801,26 @@ body.reading{overflow:hidden}
   .mini-wrap.casting .mini-slime{animation:none}
   .cast-fx.fire svg,.cast-fx.break svg{animation-duration:.01s}
 }
+
+/* ---------- v1.1.31：自動同期の試し（スマホの設定。ドライブの本棚を見るだけ） ---------- */
+.sy-badge{display:inline-block;font-size:11px;border:1px solid var(--gold-deep);color:var(--gold);border-radius:999px;padding:0 7px;margin-left:8px;vertical-align:2px;letter-spacing:.06em;font-family:var(--font-gothic,inherit);font-weight:400}
+.sy-acct{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel-2)}
+.sy-acct .av{width:30px;height:30px;flex:none;border-radius:50%;background:#3a3326;display:grid;place-items:center;color:var(--gold);font-family:var(--font-mincho)}
+.sy-acct .t{flex:1;min-width:0;font-size:13.5px;line-height:1.4;overflow-wrap:anywhere}
+.sy-acct .t .muted{font-size:12px}
+.sy-shelf{font-size:13px;padding:7px 10px;border:1px dashed var(--line);border-radius:8px;overflow-wrap:anywhere}
+.sy-list{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.sy-list li{display:flex;align-items:center;gap:8px;padding:9px 12px;border-top:1px solid var(--line);font-size:14px;cursor:pointer}
+.sy-list li:first-child{border-top:0}
+.sy-list li .n{flex:1;min-width:0;overflow-wrap:anywhere}
+.sy-list li .m{font-size:12px;color:var(--muted);white-space:nowrap}
+.sy-list li.sub{padding-left:28px;font-size:13px;background:var(--panel-2)}
+.sy-list li .ic{color:var(--gold);width:16px;flex:none;text-align:center}
+.sy-list li.none{cursor:default;color:var(--muted);font-size:13px}
+.sy-ok{color:#9fd18b;font-size:12.5px;margin:0}
+.sy-err{color:#ff9b8a;font-size:12.5px;margin:0}
+.dlg.sy-pick{min-width:min(420px,calc(100vw - 40px))}
+.dlg.sy-pick .sy-list{max-height:52vh;overflow:auto}
+.sy-crumb{font-size:12.5px;color:var(--muted);overflow-wrap:anywhere}
+.sy-crumb b{color:var(--ink);font-weight:400}
+.sy-head{white-space:pre-wrap;font-family:var(--font-mincho);font-size:14px;line-height:1.9;max-height:50vh;overflow:auto;background:var(--panel-2);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:0}
