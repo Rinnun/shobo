@@ -18,6 +18,11 @@ let token = null;
 const enc = encodeURIComponent;
 const lit = s => "'" + String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'";   // a string inside a Drive query
 
+// 1.1.32：手元のトークンの写しを捨てる（Google Play 開発者サービスの中のものも）
+async function drop() {
+  const t = token; token = null;
+  if (t && native.clearToken) { try { await native.clearToken({ token: t }); } catch (e) {} }
+}
 async function auth(interactive) {
   const r = await native.authorize({ interactive: !!interactive });
   if (!r || !r.accessToken) throw Object.assign(new Error('許可をもらえませんでした'), { code: 'FAILED' });
@@ -29,7 +34,9 @@ async function call(url, opt, retried) {
   let res;
   try { res = await fetch(url, Object.assign({}, opt, { headers: Object.assign({}, opt.headers || {}, { Authorization: 'Bearer ' + token }) })); }
   catch (e) { throw Object.assign(new Error('ドライブにつながりませんでした（電波を確かめてください）'), { code: 'OFFLINE' }); }
-  if (res.status === 401 && !retried) { token = null; await auth(false); return call(url, opt, true); }
+  // 401：トークンが切れた・無効になった。写しを捨ててから、画面を出さずにもらい直す（許可が返されていれば NEED_CONSENT）
+  if (res.status === 401 && !retried) { await drop(); await auth(false); return call(url, opt, true); }
+  if (res.status === 401) await drop();
   if (!res.ok && res.status !== 206) {
     let m = ''; try { m = (await res.json()).error.message; } catch (e) {}
     throw Object.assign(new Error(m || ('ドライブがエラーを返しました（' + res.status + '）')), { code: 'HTTP', status: res.status });
@@ -49,14 +56,22 @@ const isChapterName = n => /\.(md|txt)$/i.test(n) && !/^[_.]/.test(n) && !n.incl
 
 window.shoboDrive = {
   // ログイン（初めてなら Google の画面が出る）。ログインしたアカウントの名前とメールを返す
-  async login() { await auth(true); return this.me(); },
+  // 1.1.32：手元に古い写しが残っていて断られたら、写しを捨てて、同意の画面からもう一度
+  async login() {
+    await auth(true);
+    try { return await this.me(); }
+    catch (e) { if (e.code !== 'NEED_CONSENT' && e.status !== 401) throw e; await drop(); await auth(true); return this.me(); }
+  },
   // 画面を出さずに許可を確かめる（すでにログインしていれば true）
   async quiet() { try { await auth(false); return true; } catch (e) { return false; } },
   async me() { const r = await (await call(`${API}/about?fields=${enc('user(displayName,emailAddress)')}`)).json(); return { name: (r.user && r.user.displayName) || '', email: (r.user && r.user.emailAddress) || '' }; },
   // ログアウト：もらった許可を Google に返す（次に使うときはまた同意の画面が出る）
+  // 1.1.32：手元にトークンがなければ（アプリを開き直したあとなど）画面を出さずにもらってから返す。返したあとは写しも捨てる
   async logout() {
-    const t = token; token = null;
+    if (!token) { try { await auth(false); } catch (e) {} }
+    const t = token;
     if (t) { try { await fetch('https://oauth2.googleapis.com/revoke?token=' + enc(t), { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }); } catch (e) {} }
+    await drop();
   },
   // parent（'root' = マイドライブ）の中のフォルダ。中に「_書房の記録」があるものに shelf:true
   async folders(parent) {
