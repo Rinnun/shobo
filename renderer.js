@@ -812,9 +812,12 @@ function sumLedgers(p) {
   p.daily = daily; p.totalWritten = total;
 }
 // v1.1.28: 累計（経験値・レベル・「このアプリで書いた字」）は消しても減らない（書いた分だけ足す。鱗雲さんの決定＝A案）。
-// その日のダメージ（スライムのHP）は今まで通り、消すと回復する。
+// その日のダメージ（スライムのHP）は今まで通り、消すと回復する（v1.1.29 から、討伐したあとは回復しない）。
+// v1.1.29: その日の討伐が済んだあとは、消しても回復しない（討伐済みの画面と今日の与ダメージを固定。鱗雲さんの希望）。
+// 書き足した分は今まで通り足す（超過）。
 function addCredit(n, big) {
   const p = P(); const k = dayKey();
+  if (n < 0 && p.kills[k]) return;
   const L = p.dev[DEVICE_ID] || (p.dev[DEVICE_ID] = { daily: {}, total: 0 });
   const before = L.daily[k] || 0; const after = Math.max(0, before + n); const applied = after - before;
   if (!applied) return;

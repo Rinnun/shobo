@@ -164,6 +164,7 @@ body.in-zone #slimeFloat .mini-slime{filter:drop-shadow(0 0 6px rgba(242,196,67,
 #slimeFloat .mini-slime{width:96px;height:72px;display:block}
 .ribbon{background:linear-gradient(180deg,#ffd761,var(--gold) 60%,#d9a62f);color:var(--gold-ink);font-family:var(--font-display);font-weight:800;font-size:13px;letter-spacing:.14em;padding:5px 20px;box-shadow:0 0 14px var(--glow);clip-path:polygon(0 0,100% 0,91% 50%,100% 100%,0 100%,9% 50%);white-space:nowrap}
 .ribbon small{font-family:var(--font-ui);font-weight:700;letter-spacing:0;margin-left:6px;font-size:11.5px}
+#slimeFloat #sfDone{margin-top:40px}   /* v1.1.29: 倒したあとのリボンは、スライムの胴があった高さに（鱗雲さんの案A） */
 .pathbox{font-size:12.5px;color:var(--muted);background:var(--panel-2);border:1px solid var(--line);border-radius:8px;padding:6px 10px;word-break:break-all;font-variant-numeric:tabular-nums}
 .hint-key{font-size:11.5px;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:0 5px}
 </style>
@@ -467,7 +468,7 @@ body.in-zone #slimeFloat .mini-slime{filter:drop-shadow(0 0 6px rgba(242,196,67,
             <li>まちがえて貼ったときは、詠唱中に Ctrl+Z で戻せば「詠唱中断」になり、何も入りません。<span class="muted">スマホ：詠唱中に貼った文を消せば、同じように取り消せます。</span></li>
             <li>詠唱中にまた貼ると、同じ詠唱に足して5秒を数え直します。詠唱中に打った字は、すぐダメージになります。詠唱中に消した分は、これから入るダメージから引きます。</li>
             <li>詠唱中に章を移ったり、ほかの画面へ行ったり、アプリを閉じたりすると、その場で発動します。</li>
-            <li>消すとスライムのHPは回復しますが、<b>累計の字数とレベルは下がりません</b>（書いたことは書いたので）。</li>
+            <li>消すとスライムのHPは回復しますが、<b>累計の字数とレベルは下がりません</b>（書いたことは書いたので）。その日のスライムを倒したあとは、消しても回復しません。</li>
           </ul>
         </details>
         <details>
@@ -524,6 +525,7 @@ body.in-zone #slimeFloat .mini-slime{filter:drop-shadow(0 0 6px rgba(242,196,67,
           <summary>討伐とコイン</summary>
           <ul>
             <li>打った字・貼り付けた字がダメージになり、消すと回復します。1日1体で、HPはその日の目標字数です（日付の区切りは設定の時刻）。</li>
+            <li>倒したあとは、その日はもう回復しません。消しても「今日の与ダメージ」は減らず、書き足した分は超過として増えていきます。</li>
             <li>倒すと連続討伐日数に応じたコインがもらえます。商店で装丁や討伐対象（スライムの色・モンスター）を買えます。</li>
             <li>3分書き続けるとゾーンに入ります。</li>
           </ul>

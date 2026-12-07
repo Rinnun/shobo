@@ -36,6 +36,7 @@ html.android .hint-key { display: none; }
 html.android .ed-status { margin-top: 4px; }
 html.android #slimeFloat { width: 116px; padding: 4px 6px 2px; }
 html.android #slimeFloat .mini-slime { width: 72px; height: 54px; }
+html.android #slimeFloat #sfDone { margin-top: 30px; }   /* v1.1.29: 倒したあとのリボンを下げる（PC の 40px をスライムの大きさに合わせて） */
 html.android #slimeFloat:hover { background: transparent; outline: 0; }
 html.android #slimeFloat.dragging { background: rgba(25, 21, 15, .72); }
 
