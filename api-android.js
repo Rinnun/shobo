@@ -118,7 +118,8 @@ async function workInfo(wid) {
   const m = stored || { cover: 'kraft', order: [], createdAt: Date.now() };
   const ents = await ls(dir);
   const pl = await readJson(plotPath(wid), null); const pkey = pl && (pl.key || plotKey(pl.file || ''));
-  const files = ents.filter(e => isFile(e) && M.CH_RE.test(entName(e)) && !(pkey && plotKey(entName(e)) === pkey)).map(entName).sort((a, b) => a.localeCompare(b, 'ja', { numeric: true }));
+  const mkey = stored && stored.plot && stored.plot.key;   // v1.1.33 自動同期で PC のプロットの版も届くので、PC の決めた名前の版も章に出さない
+  const files = ents.filter(e => isFile(e) && M.CH_RE.test(entName(e)) && !(pkey && plotKey(entName(e)) === pkey) && !(mkey && plotKey(entName(e)) === mkey)).map(entName).sort((a, b) => a.localeCompare(b, 'ja', { numeric: true }));
   const byName = new Map(ents.map(e => [entName(e), e]));
   const order = (m.order || []).filter(n => files.includes(n));
   for (const f of files) if (!order.includes(f)) order.push(f);
@@ -157,8 +158,28 @@ async function readChapter(wid, cid) {
   const [text, st] = await Promise.all([readText(p), FS.stat({ path: p, directory: D })]);
   return { text, mtime: Number(st.mtime) || 0 };
 }
-async function writeChapter(wid, cid, text) {
+// v1.1.33 競合の写しの名前：「タイトル-競合-MMDD-HHMM.md」（時刻はその版を書いた時刻。Windows で使えない「:」は使わない）
+function conflictName(cid, t) {
+  const d = new Date(Number(t) || Date.now()), ext = (String(cid).match(/\.[^.]+$/) || ['.md'])[0];
+  return `${M.baseName(cid)}-競合-${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${ext}`;
+}
+async function uniqueIn(dir, name) { const ext = (name.match(/\.[^.]+$/) || [''])[0]; return uniqueName(dir, name.slice(0, name.length - ext.length), ext); }
+// v1.1.33 書いている章が、開いたあとに外（自動同期）で書き換えられていたら、その版を「-競合-」の名前で残してから保存する
+// （あとから保存した方＝今の画面の方が元の名前。鱗雲さんの決め）
+async function keepOther(wid, cid, p, text, expectMtime) {
+  if (!expectMtime) return null;
+  let st; try { st = await FS.stat({ path: p, directory: D }); } catch { return null; }
+  const mt = Number(st.mtime) || 0; if (Math.abs(mt - expectMtime) <= 1) return null;
+  const cur = await readText(p); const nz = x => String(x).replace(/^\uFEFF/, '').replace(/\r\n/g, '\n');
+  if (nz(cur) === nz(text)) return null;
+  const name = await uniqueIn(wdir(wid), conflictName(cid, mt));
+  await writeText(j(wdir(wid), name), cur);
+  const m = await meta(wid); const o = (m.order || []).filter(x => x !== name); const i = o.indexOf(cid); o.splice(i < 0 ? o.length : i + 1, 0, name); m.order = o; await writeMeta(wid, m);
+  return name;
+}
+async function writeChapter(wid, cid, text, expectMtime) {
   const p = cfile(wid, cid);
+  const conflict = await keepOther(wid, cid, p, text, expectMtime);
   const bkey = dayStamp() + '/' + wid + '/' + cid;
   if (!backedUp.has(bkey)) {
     backedUp.add(bkey);
@@ -169,7 +190,7 @@ async function writeChapter(wid, cid, text) {
   const st = await FS.stat({ path: p, directory: D });
   const chars = M.countChars(text);
   cache.set(p, { mtime: Number(st.mtime) || 0, size: Number(st.size) || 0, chars });
-  return { mtime: Number(st.mtime) || 0, chars };
+  return { mtime: Number(st.mtime) || 0, chars, conflict: conflict || undefined };
 }
 async function createWork(title) {
   await ready;
@@ -407,6 +428,9 @@ async function importBundle() {
   }
   return { ...res, progress: data.progress || null };
 }
+
+// v1.1.33 自動同期（sync-engine.js）が使う中身。ウェブ版では渡さない
+if (!WEB) window.__shoboStore = { ROOT, SYS, META, D, FS, j, ls, exists, readText, writeText, mkdirp, rmrf, readJson, entName, isDir, isFile, readMeta, writeMeta, readMemos, writeMemos, plotPath, plotKey, writeChapter, trashChapter, trashWork, conflictName, uniqueIn, wdir, cache, CH_RE: M.CH_RE, baseName: M.baseName, ready };
 
 let backCb = null;
 App.addListener('backButton', () => { if (backCb) backCb(); else App.minimizeApp(); });

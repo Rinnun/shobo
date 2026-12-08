@@ -180,7 +180,7 @@ function saveProgress(now) {
 }
 
 /* ---------- toast & dialog ---------- */
-let toastT; function toast(msg) { let t = $('.toast'); if (!t) { t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); } t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 2800); }
+let toastT; function toast(msg, ms) { let t = $('.toast'); if (!t) { t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); } t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, ms || 2800); }
 const dlg = $('#dlg');
 // A close that arrives in the first moments after opening, without anyone pressing a button,
 // is treated as spurious: the dialog is shown again. (Seen in Chromium-based views right after showModal.)
@@ -1896,8 +1896,11 @@ function saveChapter() {
   const [wid, cid] = [S.curWork, S.curCh];
   if (loaded.key !== wid + '/' + cid) return Promise.resolve();
   const body = edText.value; dirty = false; setSave('保存中…');
-  return serial('ch', () => api.writeChapter(wid, cid, body)).then(r => {
+  const expect = loaded.mtime;
+  return serial('ch', () => api.writeChapter(wid, cid, body, expect)).then(r => {
     if (loaded.key === wid + '/' + cid) loaded.mtime = r.mtime;
+    // v1.1.33：開いたあとに外（自動同期・Gドライブ）で書き換えられていた → その版は「-競合-」の名前で残った
+    if (r.conflict) { toast('この章はほかの端末でも書き換えられていたので、そちらの版を「' + r.conflict.replace(/\.(md|txt)$/i, '') + '」として残しました', 6000); refreshWorks(); }
     const w = workById(wid); const c = w && w.chapters.find(x => x.id === cid);
     if (c) { w.chars += r.chars - c.chars; c.chars = r.chars; c.mtime = r.mtime; }
     if (!dirty) { const d = new Date(); setSave('保存済み ' + pad(d.getHours()) + ':' + pad(d.getMinutes())); }
@@ -3091,6 +3094,37 @@ async function plotLoad(w) {
   $('#spFoot').innerHTML = `<span class="pf-name">${esc(info.file.split('/').pop())}</span><span class="spacer"></span><span>${info.fromPc ? 'PCから引き継いだ版' : dateLabel(info.mtime) + 'に保存'}</span>`;
 }
 
+// v1.1.33：開いている章が外で新しくなっていたら、書きかけがないときだけ読み込み直す
+async function checkOpen(msg) {
+  if (S.view !== 'editor' || PM.on || dirty || !loaded.key) return;
+  const ci = chapterInfo(); if (!ci || ci.idx < 0) return;
+  const ch = ci.chs[ci.idx]; const key = ci.w.id + '/' + ch.id; if (loaded.key !== key) return;
+  let r; try { r = await api.readChapter(ci.w.id, ch.id); } catch (e) { return; }
+  if (dirty || loaded.key !== key || Math.abs(r.mtime - loaded.mtime) <= 1) return;
+  loaded.mtime = r.mtime; if (r.text === edText.value) return;
+  const pos = Math.min(edText.selectionStart, r.text.length), top = edText.scrollTop;
+  edText.value = r.text; baseLen = countChars(r.text); setCount();
+  if (document.activeElement === edText) edText.setSelectionRange(pos, pos); edText.scrollTop = top;
+  toast(msg || 'ほかの端末で書かれた新しい版を読み込みました');
+}
+// PC：Gドライブがスマホの書いた章を書き換えたとき（窓を開いたままでも気づくように）
+if (!IS_ANDROID) setInterval(() => { if (document.visibilityState === 'visible') checkOpen('ドライブで新しくなっていたので読み込み直しました'); }, 20000);
+// スマホ：自動同期（sync-engine.js）が終わったとき
+window.addEventListener('shobo:sync', async e => {
+  const d = e.detail || {}, r = d.rep;
+  if (S.view === 'settings') renderDrive();
+  if (d.err) { if (d.reason === 'button' || d.reason === 'first') toast('そろえられませんでした：' + ((d.err && d.err.message) || ''), 6000); return; }
+  if (!r) return;
+  if (r.local.length) { await refreshWorks(); await checkOpen(); if (S.view === 'editor') renderEditor(); }
+  if (r.conflicts.length) {
+    const li = r.conflicts.map(c => `<li>「${esc(c.work)}」の「${esc(c.name.replace(/\.(md|txt)$/i, ''))}」→ もう片方を「${esc(c.copy.replace(/\.(md|txt)$/i, ''))}」として残しました</li>`).join('');
+    if (!dlg.open) openDlg(`<div class="dlg"><h3>両方で書き換えられた章があります</h3><p class="note">スマホとドライブ（PC）の両方で書き換えられていたので、二つとも残しました。あとから保存された方が元の名前です。見比べて、いらない方を消してください。</p><ul class="sy-cf">${li}</ul><div class="row"><span class="spacer"></span><button class="btn gold" data-close>わかった</button></div></div>`);
+    else toast('両方で書き換えられた章を二つ残しました（' + r.conflicts.length + '章）', 6000);
+  } else if (d.reason === 'button' || d.reason === 'first') {
+    const n = r.down.length + r.up.length + r.goneLocal.length + r.goneRemote.length;
+    toast(n ? `そろえました（受け取り ${r.down.length}・送り ${r.up.length}${r.goneLocal.length + r.goneRemote.length ? '・ゴミ箱へ ' + (r.goneLocal.length + r.goneRemote.length) : ''}）` : 'そろっています（変わったところはありません）');
+  }
+});
 api.onFocus(async () => {
   await refreshWorks();
   if (S.view !== 'editor') return;
@@ -3255,7 +3289,7 @@ function renderDrive() {
   if (!st.email) {
     body.innerHTML = `<p class="note">ドライブの本棚と、このスマホを直接つなぎます。今は試しの段階なので、ドライブの本棚を<b>見るだけ</b>で、書き換えはしません。</p>
       <div class="row"><button class="btn" id="dvIn" ${DV.busy ? 'disabled' : ''}>${DV.busy ? 'ログイン中…' : 'Googleでログイン'}</button></div>${msg}
-      <p class="note">ログインすると「Google はこのアプリを確認していません」の画面が出ます。「詳細」→「蛇喰鷲書房（安全ではないページ）に移動」で進んでください（自分たちで作ったアプリなので大丈夫です）。</p>`;
+      <p class="note">ログインすると「このアプリは Google で確認されていません」の画面が出ます。「続行」（または「詳細」→「蛇喰鷲書房に移動」）で進んでください（自分たちで作ったアプリなので大丈夫です）。</p>`;
   } else if (!st.shelfId) {
     body.innerHTML = acct + `<div class="field"><label>本棚のフォルダ</label><div class="sy-shelf muted">まだ選んでいません</div></div><div class="row"><button class="btn sm" id="dvPick">選ぶ</button></div>${msg}`;
   } else {
@@ -3265,13 +3299,28 @@ function renderDrive() {
         const on = DV.open[w.id];
         return `<li data-dvw="${esc(w.id)}"><span class="ic">${on ? '▾' : '▸'}</span><span class="n">${esc(w.name)}</span><span class="m">${w.chapters.length}章${w.latest ? '・最新 ' + dvTime(w.latest) : ''}</span></li>`
           + (on ? (w.chapters.length ? w.chapters.map(c => `<li class="sub" data-dvc="${esc(c.id)}" data-dvn="${esc(c.name)}"><span class="n">${esc(c.name.replace(/\.(md|txt)$/i, ''))}</span><span class="m">${dvTime(c.mtime)}</span></li>`).join('') : '<li class="sub none">章がありません</li>') : '');
-      }).join('') : '<li class="none">作品のフォルダがありません</li>') + `</ul><p class="note">章を押すと、ドライブにある今の本文の頭の方を見られます（試し）。スマホの中の原稿には何もしません。</p>`;
+      }).join('') : '<li class="none">作品のフォルダがありません</li>') + `</ul><p class="note">章を押すと、ドライブにある今の本文の頭の方を見られます。</p>`;
+    }
+    const SY = window.shoboSync, running = SY && SY.busy();
+    let sync = '';
+    if (!SY) sync = '';
+    else if (!st.auto) sync = `<div class="sy-box"><p class="note"><b>自動でそろえる</b>：書房を開いたとき・書いたあと・1分ごとに、ドライブの本棚とこのスマホの本棚の章をそろえます。PC で書いた章はスマホに、スマホで書いた章はドライブ（PC）に届きます。</p>
+        <div class="row"><button class="btn gold" id="dvStart" ${DV.busy ? 'disabled' : ''}>${DV.busy ? '確かめています…' : 'そろえ始める'}</button></div>
+        <p class="note">始める前に、何が起きるかの一覧を見せます。コイン・レベル・設定は次の版からそろいます（今は引き継ぎファイルで）。</p></div>`;
+    else {
+      const last = st.lastAt ? `最後にそろえた ${dvTime(st.lastAt)}` + (st.last ? `（受け取り ${st.last.down}・送り ${st.last.up}${st.last.conflicts ? '・二つ残した ' + st.last.conflicts : ''}）` : '') : 'まだそろえていません';
+      sync = `<div class="sy-box"><p class="sy-on"><span class="dot${running ? ' busy' : ''}"></span>${running ? 'そろえています…' : '自動でそろえています'}</p><p class="note">${esc(last)}</p>${st.lastErr && (!st.lastAt || (st.lastErrAt || 0) > st.lastAt) ? `<p class="sy-err">${esc(st.lastErr)}（電波が戻れば、次にまた試します）</p>` : ''}
+        <div class="row"><button class="btn sm" id="dvNow" ${running ? 'disabled' : ''}>今すぐそろえる</button><button class="btn sm" id="dvStop">止める</button></div>
+        <p class="note">コイン・レベル・設定は次の版からそろいます（今は引き継ぎファイルで）。</p></div>`;
     }
     body.innerHTML = acct + `<div class="field"><label>本棚のフォルダ</label><div class="sy-shelf">${esc((st.shelfPath || []).join(' ／ '))}</div></div>
-      <div class="row"><button class="btn sm" id="dvPick">選び直す</button><button class="btn sm" id="dvLook" ${DV.busy ? 'disabled' : ''}>${DV.busy ? '読んでいます…' : '本棚を見る（試し）'}</button></div>${msg}${list}`;
+      ${sync}${msg}
+      <div class="row"><button class="btn sm" id="dvPick">選び直す</button><button class="btn sm" id="dvLook" ${DV.busy ? 'disabled' : ''}>${DV.busy && !st.auto ? '読んでいます…' : 'ドライブの中を見る'}</button></div>${list}`;
   }
   const on = (id, f) => { const b = $('#' + id); if (b) b.onclick = f; };
-  on('dvIn', dvLogin); on('dvOut', dvLogout); on('dvPick', dvPick); on('dvLook', dvLook);
+  on('dvIn', dvLogin); on('dvOut', dvLogout); on('dvPick', dvPick); on('dvLook', dvLook); on('dvStart', dvStart);
+  on('dvNow', () => { window.shoboSync.now(); setTimeout(renderDrive, 50); });
+  on('dvStop', async () => { if (await confirmDlg('自動でそろえるのを止める', 'このスマホとドライブの本棚を、自動ではそろえなくなります。もう一度始めるときは、また最初の確かめから。', '止める')) { window.shoboSync.stop(); await window.shoboSync.forget(); DV.msg = '止めました'; renderDrive(); } });
   const ul = $('#dvList');
   if (ul) ul.onclick = e => {
     const w = e.target.closest('[data-dvw]'); if (w) { DV.open[w.dataset.dvw] = !DV.open[w.dataset.dvw]; renderDrive(); return; }
@@ -3287,6 +3336,7 @@ async function dvLogin() {
 async function dvLogout() {
   if (!(await confirmDlg('ログアウト', 'このスマホとドライブのつながりを切ります。もう一度使うときは、またログインと同意の画面が出ます。', 'ログアウトする'))) return;
   try { await window.shoboDrive.logout(); } catch (e) {}
+  if (window.shoboSync) await window.shoboSync.forget();
   dvSave({}); DV.view = null; DV.open = {}; DV.err = ''; DV.msg = 'ログアウトしました'; renderDrive();
 }
 async function dvLook() {
@@ -3307,6 +3357,28 @@ async function dvPeek(id, name) {
     p.outerHTML = `<pre class="sy-head">${esc(t) || '（空っぽの章です）'}${t.length >= 300 ? '\n……' : ''}</pre><p class="note">ドライブにある今の中身の、頭の約300字です。</p>`;
   } catch (e) { const p = dlg.querySelector('.note'); if (p) { p.className = 'sy-err'; p.textContent = dvErr(e); } }
 }
+// v1.1.33 初めてそろえる前に、何が起きるかを見せる（ドライブにもスマホにも、まだ何もしない）
+async function dvStart() {
+  if (DV.busy || !window.shoboSync) return; DV.busy = true; DV.err = DV.msg = ''; renderDrive();
+  let p; try { p = await window.shoboSync.preview(); } catch (e) { DV.err = dvErr(e); } finally { DV.busy = false; renderDrive(); }
+  if (!p) return;
+  const nm = k => esc(k.replace('/', ' ／ ').replace(/\.(md|txt)$/i, ''));
+  const grp = (title, list, note) => list.length ? `<details class="sy-plan"><summary>${title}：<b>${list.length}</b></summary>${note ? `<p class="note">${note}</p>` : ''}<ul>${list.map(x => `<li>${typeof x === 'string' ? nm(x) : nm(x.work + '/' + x.name)}</li>`).join('')}</ul></details>` : '';
+  const ch = l => l.filter(k => !/\/_作品情報\.json$/.test(k));
+  const total = p.down.length + p.up.length + p.conflicts.length + p.goneLocal.length + p.goneRemote.length + p.newWorksLocal.length + p.newWorksRemote.length;
+  openDlg(`<div class="dlg sy-pick"><h3>${p.first ? '初めてそろえる前の確かめ' : 'そろえる前の確かめ'}</h3>
+    ${total ? '' : '<p class="note">ドライブとこのスマホの本棚は、もうそろっています。</p>'}
+    ${grp('スマホに入る章', ch(p.down), 'ドライブ（PC）の方が新しいか、スマホにない章です。スマホの古い版は、スマホの backup に残ります。')}
+    ${grp('ドライブへ送る章', ch(p.up), 'スマホにしかないか、スマホの方が新しい章です。')}
+    ${grp('二つ残す章', p.conflicts, 'スマホの方が新しいのに、ドライブとも中身が違う章です。スマホの版が元の名前、ドライブの版を「-競合-」の名前で残します。')}
+    ${grp('スマホにだけある作品（ドライブに作ります）', p.newWorksRemote)}
+    ${grp('ドライブにだけある作品（スマホに作ります）', p.newWorksLocal)}
+    ${grp('ゴミ箱へ入るもの', p.goneLocal.concat(p.goneRemote))}
+    <p class="note">メモとプロットもそろえます。コイン・レベル・設定は、まだそろえません。</p>
+    <div class="row"><span class="spacer"></span><button class="btn ghost" data-close>やめる</button><button class="btn gold" id="dvGo">そろえる</button></div></div>`, d => {
+    d.querySelector('#dvGo').onclick = () => { closeDlg(); window.shoboSync.start(); DV.msg = ''; setTimeout(renderDrive, 50); };
+  });
+}
 // 本棚のフォルダを選ぶ：マイドライブから下へたどる。中に「_書房の記録」があるフォルダには「本棚」の札
 function dvPick() {
   const path = [{ id: 'root', name: 'マイドライブ' }];
@@ -3317,8 +3389,10 @@ function dvPick() {
       <p class="note">「本棚」の札は、中に「_書房の記録」があるフォルダに付きます。</p>
       <div class="row"><span class="spacer"></span><button class="btn ghost" data-close>やめる</button><button class="btn gold" id="dvHere" ${path.length < 2 ? 'disabled' : ''}>開いているフォルダを本棚にする</button></div></div>`, d => {
       d.querySelector('#dvHere').onclick = () => {
-        dvSave(Object.assign(dvState(), { shelfId: cur.id, shelfPath: path.map(p => p.name) }));
-        DV.view = null; DV.open = {}; DV.err = ''; DV.msg = '本棚を選びました。「本棚を見る（試し）」で中を確かめられます'; closeDlg(); renderDrive();
+        const was = dvState().shelfId;
+        dvSave(Object.assign(dvState(), { shelfId: cur.id, shelfPath: path.map(p => p.name) }, was && was !== cur.id ? { auto: false, lastAt: 0, last: null, lastErr: '' } : {}));
+        if (was && was !== cur.id && window.shoboSync) window.shoboSync.forget();
+        DV.view = null; DV.open = {}; DV.err = ''; DV.msg = '本棚を選びました'; closeDlg(); renderDrive();
       };
     });
     let kids;

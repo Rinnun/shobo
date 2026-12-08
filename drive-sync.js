@@ -1,5 +1,5 @@
 // v1.1.31 自動同期の試し（Android だけ。PC から写さないファイル）。
-// Google ドライブの本棚を「見るだけ」。ドライブにもスマホの中の原稿にも書き込まない。
+// 1.1.31・1.1.32 は本棚を「見るだけ」。1.1.33 から、自動同期（sync-engine.js）のために読み書きの道具（io）を足した。
 // 許可（アクセストークン）は Android のプラグイン ShoboDrive（DrivePlugin.java）からもらい、
 // ドライブとのやり取りは fetch で Drive API v3 を直接呼ぶ。トークンは保存しない（1時間ほどで切れたら、画面を出さずにもらい直す）。
 // テストでは window.__shoboDriveNative に authorize() を持つものを置くと、それを使う。
@@ -54,7 +54,47 @@ async function list(q, fields) {
 }
 const isChapterName = n => /\.(md|txt)$/i.test(n) && !/^[_.]/.test(n) && !n.includes('.tmp-');
 
+const UP = 'https://www.googleapis.com/upload/drive/v3';
+const FF = 'id,name,parents,md5Checksum,modifiedTime,size,mimeType';
+const mimeOf = name => /\.json$/i.test(name) ? 'application/json' : /\.txt$/i.test(name) ? 'text/plain' : 'text/markdown';
+const meta = f => f && ({ id: f.id, name: f.name, parent: (f.parents || [])[0] || '', md5: f.md5Checksum || '', mtime: Date.parse(f.modifiedTime) || 0, size: Number(f.size) || 0, folder: f.mimeType === FOLDER });
+// v1.1.33 自動同期の道具（sync-engine.js が使う）。書き込みはここだけ
+const io = {
+  async folders(parent) { return (await list(`${lit(parent)} in parents and mimeType='${FOLDER}' and trashed=false`, FF)).map(meta); },
+  async child(parent, name, folder) {
+    const r = await list(`${lit(parent)} in parents and name=${lit(name)} and trashed=false` + (folder ? ` and mimeType='${FOLDER}'` : ''), FF);
+    return r.length ? meta(r[0]) : null;
+  },
+  // いくつかのフォルダの中のファイル（フォルダは除く）を一度に
+  async filesIn(parents) {
+    let out = [];
+    for (let i = 0; i < parents.length; i += 40) {
+      const q = '(' + parents.slice(i, i + 40).map(p => `${lit(p)} in parents`).join(' or ') + `) and mimeType!='${FOLDER}' and trashed=false`;
+      out = out.concat((await list(q, FF)).map(meta));
+    }
+    return out;
+  },
+  async text(id) { const res = await call(`${API}/files/${enc(id)}?alt=media`); return new TextDecoder('utf-8').decode(await res.arrayBuffer()).replace(/^\uFEFF/, ''); },
+  async update(id, text, name) {
+    const res = await call(`${UP}/files/${enc(id)}?uploadType=media&fields=${enc(FF)}`, { method: 'PATCH', headers: { 'Content-Type': mimeOf(name || '') + '; charset=UTF-8' }, body: String(text) });
+    return meta(await res.json());
+  },
+  async create(parent, name, text) {
+    const B = 'shobo' + Math.random().toString(36).slice(2);
+    const body = `--${B}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({ name, parents: [parent], mimeType: mimeOf(name) })}\r\n--${B}\r\nContent-Type: ${mimeOf(name)}; charset=UTF-8\r\n\r\n${String(text)}\r\n--${B}--`;
+    const res = await call(`${UP}/files?uploadType=multipart&fields=${enc(FF)}`, { method: 'POST', headers: { 'Content-Type': 'multipart/related; boundary=' + B }, body });
+    return meta(await res.json());
+  },
+  async mkdir(parent, name) {
+    const res = await call(`${API}/files?fields=${enc(FF)}`, { method: 'POST', headers: { 'Content-Type': 'application/json; charset=UTF-8' }, body: JSON.stringify({ name, parents: [parent], mimeType: FOLDER }) });
+    return meta(await res.json());
+  },
+  // ゴミ箱へ（ドライブのゴミ箱から30日は戻せる）
+  async trash(id) { await call(`${API}/files/${enc(id)}?fields=id`, { method: 'PATCH', headers: { 'Content-Type': 'application/json; charset=UTF-8' }, body: JSON.stringify({ trashed: true }) }); }
+};
+
 window.shoboDrive = {
+  io,
   // ログイン（初めてなら Google の画面が出る）。ログインしたアカウントの名前とメールを返す
   // 1.1.32：手元に古い写しが残っていて断られたら、写しを捨てて、同意の画面からもう一度
   async login() {
