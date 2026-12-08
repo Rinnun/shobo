@@ -362,6 +362,16 @@ async function exportChapters(wid, opts) {
 /* ---- bundle: same format as the Windows build ---- */
 async function readProgress() { try { return JSON.parse(await readText(j(SYS, 'progress.json'))); } catch { return null; } }
 async function writeProgress(p) { await writeText(j(SYS, 'progress.json'), JSON.stringify(p)); }
+// v1.1.34 端末ごとの記録の写し（_書房の記録/progress/<端末ID>.json）。自動同期（sync-engine.js）がドライブと行き来させる
+async function writeDeviceProgress(id, p) { const safe = String(id).replace(/[^A-Za-z0-9_-]/g, ''); if (safe) await writeText(j(SYS, 'progress', safe + '.json'), JSON.stringify(p)); }
+async function readDeviceProgress(selfId) {
+  const out = [];
+  for (const e of await ls(j(SYS, 'progress'))) {
+    const n = entName(e); if (!isFile(e) || !/^[A-Za-z0-9_-]+\.json$/.test(n) || n === String(selfId) + '.json') continue;
+    try { out.push({ id: n.slice(0, -5), mtime: Number(e.mtime) || 0, data: JSON.parse(await readText(j(SYS, 'progress', n))) }); } catch {}
+  }
+  return out;
+}
 async function exportBundle() {
   const works = [];
   for (const w of await listWorks()) {
@@ -455,7 +465,7 @@ window.api = {
   copy: async t => { await Clip.write({ string: String(t) }); return true; },
   shareCard,
   exportChapters, exportBundle, importBundle,
-  readProgress, writeProgress,
+  readProgress, writeProgress, writeDeviceProgress, readDeviceProgress,
   onBeforeClose: cb => App.addListener('pause', () => cb()),
   onFocus: cb => App.addListener('resume', () => cb()),
   onBack: cb => { backCb = cb; },

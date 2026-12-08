@@ -172,8 +172,57 @@ function fileErr(e, what) {
 
 /* ---------- progress persistence ---------- */
 let progT = null;
+/* v1.1.34 PC とスマホで記録と設定をそろえる（鱗雲さんの決め：コイン・レベル・ログインボーナス・目標字数・日付の切り替えなどはそろえる、
+   見た目の設定は端末ごと）。しまうファイルは端末ごとに分ける：どの端末も自分の記録の写しを「_書房の記録/progress/<端末ID>.json」に書き、
+   ほかの端末の写しを読んで mergeProgress で合わせる（何度・どの順で合わせても同じになる）。
+   設定は項目ごとに「変えた時刻」（setAt）を持ち、新しい方を取る。DEVICE_SET は端末ごとの見た目の設定（そろえない）。 */
+const DEVICE_SET = new Set(['font', 'size', 'lh', 'vol', 'fx', 'pmSize', 'pmView', 'pmTag', 'chDate', 'chDesc']);
+function sharedPaths(p) {
+  return ['goal', 'dayStart', ...Object.keys(p.equipped || {}).map(k => 'equipped.' + k), ...Object.keys(p.settings || {}).filter(k => !DEVICE_SET.has(k)).map(k => 'settings.' + k)];
+}
+const getPath = (o, path) => path.split('.').reduce((x, k) => (x == null ? undefined : x[k]), o);
+function setPath(o, path, v) { const ks = path.split('.'), last = ks.pop(); let x = o; for (const k of ks) x = x[k] || (x[k] = {}); x[last] = v; }
+let setSnap = null;
+function snapSettings(p) { const o = {}; for (const k of sharedPaths(p)) o[k] = JSON.stringify(getPath(p, k)); return o; }
+function stampSettings(p) {
+  const cur = snapSettings(p);
+  if (setSnap) { p.setAt = p.setAt || {}; for (const k of Object.keys(cur)) if (cur[k] !== setSnap[k]) p.setAt[k] = Date.now(); }
+  setSnap = cur;
+}
+let devCopyT = 0, devCopyAt = 0;
+function writeDevCopy(now) {
+  if (!api.writeDeviceProgress || !S.progress) return;
+  clearTimeout(devCopyT);
+  const go = () => { devCopyAt = Date.now(); serial('devcopy', () => api.writeDeviceProgress(DEVICE_ID, S.progress)).catch(() => {}); };
+  // PC は Gドライブが書くたびに上げるので15秒に1回まで。スマホは手元に書くだけ（送るのは自動同期）なので1秒待つだけ
+  const gap = IS_ANDROID ? 1000 : 15000;
+  if (now) go(); else if (Date.now() - devCopyAt > gap) devCopyT = setTimeout(go, IS_ANDROID ? 1000 : 0); else devCopyT = setTimeout(go, gap - (Date.now() - devCopyAt));
+}
+// ほかの端末の写しを合わせる。変わったら保存して、上の数字を描き直す
+let devSeen = {};
+async function absorbDevices(quiet) {
+  if (!api.readDeviceProgress || !S.progress) return false;
+  let list; try { list = await api.readDeviceProgress(DEVICE_ID); } catch (e) { return false; }
+  let changed = false;
+  for (const x of list || []) {
+    if (!x || !x.data || devSeen[x.id] === x.mtime) continue;
+    devSeen[x.id] = x.mtime;
+    const before = JSON.stringify(S.progress);
+    S.progress = mergeProgress(S.progress, x.data);
+    if (JSON.stringify(S.progress) !== before) changed = true;
+  }
+  if (!changed) return false;
+  setSnap = snapSettings(S.progress);   // 合わせて入った設定を「この端末で変えた」と数えない
+  await saveProgress(true); writeDevCopy(true);
+  renderHeader(); renderHP(); applySettings();
+  if (S.view === 'settings') renderSettings();
+  if (!quiet) checkLevel(true);
+  return true;
+}
 function saveProgress(now) {
   clearTimeout(progT);
+  if (S.progress) stampSettings(S.progress);
+  writeDevCopy();
   const run = () => serial('progress', () => api.writeProgress(S.progress)).catch(e => fileErr(e, '進行データを保存できませんでした'));
   if (now) return run();
   progT = setTimeout(run, 800); return Promise.resolve();
@@ -3108,13 +3157,15 @@ async function checkOpen(msg) {
   toast(msg || 'ほかの端末で書かれた新しい版を読み込みました');
 }
 // PC：Gドライブがスマホの書いた章を書き換えたとき（窓を開いたままでも気づくように）
-if (!IS_ANDROID) setInterval(() => { if (document.visibilityState === 'visible') checkOpen('ドライブで新しくなっていたので読み込み直しました'); }, 20000);
+if (!IS_ANDROID) setInterval(() => { if (document.visibilityState === 'visible') { checkOpen('ドライブで新しくなっていたので読み込み直しました'); absorbDevices(); } }, 20000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') writeDevCopy(true); });
 // スマホ：自動同期（sync-engine.js）が終わったとき
 window.addEventListener('shobo:sync', async e => {
   const d = e.detail || {}, r = d.rep;
   if (S.view === 'settings') renderDrive();
   if (d.err) { if (d.reason === 'button' || d.reason === 'first') toast('そろえられませんでした：' + ((d.err && d.err.message) || ''), 6000); return; }
   if (!r) return;
+  if (r.progress) await absorbDevices();
   if (r.local.length) { await refreshWorks(); await checkOpen(); if (S.view === 'editor') renderEditor(); }
   if (r.conflicts.length) {
     const li = r.conflicts.map(c => `<li>「${esc(c.work)}」の「${esc(c.name.replace(/\.(md|txt)$/i, ''))}」→ もう片方を「${esc(c.copy.replace(/\.(md|txt)$/i, ''))}」として残しました</li>`).join('');
@@ -3126,6 +3177,7 @@ window.addEventListener('shobo:sync', async e => {
   }
 });
 api.onFocus(async () => {
+  await absorbDevices();
   await refreshWorks();
   if (S.view !== 'editor') return;
   const ci = chapterInfo();
@@ -3306,12 +3358,12 @@ function renderDrive() {
     if (!SY) sync = '';
     else if (!st.auto) sync = `<div class="sy-box"><p class="note"><b>自動でそろえる</b>：書房を開いたとき・書いたあと・1分ごとに、ドライブの本棚とこのスマホの本棚の章をそろえます。PC で書いた章はスマホに、スマホで書いた章はドライブ（PC）に届きます。</p>
         <div class="row"><button class="btn gold" id="dvStart" ${DV.busy ? 'disabled' : ''}>${DV.busy ? '確かめています…' : 'そろえ始める'}</button></div>
-        <p class="note">始める前に、何が起きるかの一覧を見せます。コイン・レベル・設定は次の版からそろいます（今は引き継ぎファイルで）。</p></div>`;
+        <p class="note">始める前に、何が起きるかの一覧を見せます。コイン・レベル・ログインボーナス・設定もそろいます（文字の大きさや行間などの見た目の設定は、端末ごと）。</p></div>`;
     else {
       const last = st.lastAt ? `最後にそろえた ${dvTime(st.lastAt)}` + (st.last ? `（受け取り ${st.last.down}・送り ${st.last.up}${st.last.conflicts ? '・二つ残した ' + st.last.conflicts : ''}）` : '') : 'まだそろえていません';
       sync = `<div class="sy-box"><p class="sy-on"><span class="dot${running ? ' busy' : ''}"></span>${running ? 'そろえています…' : '自動でそろえています'}</p><p class="note">${esc(last)}</p>${st.lastErr && (!st.lastAt || (st.lastErrAt || 0) > st.lastAt) ? `<p class="sy-err">${esc(st.lastErr)}（電波が戻れば、次にまた試します）</p>` : ''}
         <div class="row"><button class="btn sm" id="dvNow" ${running ? 'disabled' : ''}>今すぐそろえる</button><button class="btn sm" id="dvStop">止める</button></div>
-        <p class="note">コイン・レベル・設定は次の版からそろいます（今は引き継ぎファイルで）。</p></div>`;
+        <p class="note">コイン・レベル・ログインボーナス・設定もそろえています。文字の種類・大きさ・行間・音量・動きの効果・プロットの見え方・章の日時の表示は、端末ごとの設定です。</p></div>`;
     }
     body.innerHTML = acct + `<div class="field"><label>本棚のフォルダ</label><div class="sy-shelf">${esc((st.shelfPath || []).join(' ／ '))}</div></div>
       ${sync}${msg}
@@ -3374,7 +3426,7 @@ async function dvStart() {
     ${grp('スマホにだけある作品（ドライブに作ります）', p.newWorksRemote)}
     ${grp('ドライブにだけある作品（スマホに作ります）', p.newWorksLocal)}
     ${grp('ゴミ箱へ入るもの', p.goneLocal.concat(p.goneRemote))}
-    <p class="note">メモとプロットもそろえます。コイン・レベル・設定は、まだそろえません。</p>
+    <p class="note">メモとプロット、コイン・レベル・ログインボーナス・設定もそろえます（見た目の設定は端末ごと）。</p>
     <div class="row"><span class="spacer"></span><button class="btn ghost" data-close>やめる</button><button class="btn gold" id="dvGo">そろえる</button></div></div>`, d => {
     d.querySelector('#dvGo').onclick = () => { closeDlg(); window.shoboSync.start(); DV.msg = ''; setTimeout(renderDrive, 50); };
   });
@@ -3501,6 +3553,13 @@ function mergeProgress(local, incoming) {
   if (o.shelf && (Number(o.shelf.at) || 0) > (Number(m.shelf && m.shelf.at) || 0)) m.shelf = JSON.parse(JSON.stringify(o.shelf));
   if ((o.login.last || '') > (m.login.last || '')) m.login = { ...o.login };
   else if (o.login.last && o.login.last === m.login.last) m.login.streak = big(m.login.streak, o.login.streak);   // 同じ日なら長い方の連続日数
+  // v1.1.34：そろえる設定は、項目ごとに変えた時刻の新しい方。見た目の設定（DEVICE_SET）はそのまま
+  m.setAt = m.setAt || {};
+  for (const [k, t] of Object.entries(o.setAt || {})) {
+    if (!sharedPaths(o).includes(k) && !sharedPaths(m).includes(k)) continue;
+    if ((Number(t) || 0) > (Number(m.setAt[k]) || 0)) { const v = getPath(o, k); if (v !== undefined) setPath(m, k, JSON.parse(JSON.stringify(v))); m.setAt[k] = t; }
+  }
+  if (o.foeOf && o.foeOf.day && (!m.foeOf || !m.foeOf.day || o.foeOf.day > m.foeOf.day)) m.foeOf = { ...o.foeOf };
   const sum = obj => Object.values(obj).reduce((a, b) => a + (Number(b) || 0), 0);
   const earned = sum(m.kills) + sum(m.loginRewards) + sum(m.levelRewards);
   const spent = CATS.reduce((a, cat) => a + m.owned[cat].reduce((s, id) => s + priceOf(cat, id), 0), 0);
@@ -4048,6 +4107,9 @@ $('#bgmBtn').addEventListener('click', () => {
     const prog = await api.readProgress();
     S.progress = withDefaults(prog); adoptLegacy(S.progress); sumLedgers(S.progress);
     if (!prog || !S.progress.bgm116 || !S.progress.slime128) await afterProgressLoad();
+    setSnap = snapSettings(S.progress);
+    await absorbDevices(true);   // v1.1.34 ほかの端末の記録と設定を先に合わせる（ログインボーナスの前に）
+    writeDevCopy(true);
   } catch (e) { S.progress = withDefaults(null); fileErr(e, '保存先を準備できませんでした'); }
   renderHeader(); renderHP();
   await refreshWorks();

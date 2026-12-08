@@ -6,7 +6,7 @@
 //   - _作品情報.json：項目ごとに合わせる（装丁は lookAt、しおりは at が新しい方。並び順は変えた方）。
 //   - 章ごとのメモ（_書房の記録/memo/<作品>.json）：章ごとに新しい方。
 //   - プロット：PC の版（md）は章と同じく届くので、スマホのプロットの写しを新しい版にする。スマホで直したプロットは「（スマホ MM-DD）」の名前の版として送る。
-//   - コイン・レベル・設定はまだそろえない（1.1.34 の予定）。今まで通り引き継ぎファイルで。
+//   - 1.1.34：コイン・レベル・設定は、端末ごとの記録の写し（_書房の記録/progress/<端末ID>.json）を行き来させて、画面（renderer.js の absorbDevices）が合わせる。
 // 前にそろえたときの記録は library/_書房の記録/sync/state.json（この端末だけ）。
 (function () {
 'use strict';
@@ -252,6 +252,32 @@ async function run(dry) {
     }
   }
 
+  // v1.1.34 記録の写し（_書房の記録/progress/<端末ID>.json）：この端末のものを送り、ほかの端末のものを受け取る（合わせるのは画面の absorbDevices）
+  if (!dry) {
+    st.prog = st.prog || {};
+    const me = String(lsGet('ss.deviceId', '') || '').replace(/[^A-Za-z0-9_-]/g, '');
+    const sys = await io.child(c.shelfId, SYSNAME, true);
+    let pdir = sys ? await io.child(sys.id, 'progress', true) : null;
+    const remote = new Map(); if (pdir) for (const f of await io.filesIn([pdir.id])) if (/^[A-Za-z0-9_-]+\.json$/.test(f.name)) remote.set(f.name, f);
+    if (me) {
+      const name = me + '.json', lt = await S.readText(S.j(S.SYS, 'progress', name)).catch(() => null);
+      if (lt != null) {
+        const lm = md5(lt), rf = remote.get(name), b = st.prog[name];
+        if (!rf || !b || b.l !== lm || rf.md5 !== b.r) {
+          if (!pdir) { const sy = sys || await io.mkdir(c.shelfId, SYSNAME); pdir = await io.mkdir(sy.id, 'progress'); }
+          const m = rf ? await io.update(rf.id, lt, name) : await io.create(pdir.id, name, lt);
+          st.prog[name] = { id: m.id, l: lm, r: m.md5 };
+        }
+      }
+    }
+    for (const [name, f] of remote) {
+      if (name === me + '.json') continue;
+      const b = st.prog[name]; if (b && b.r === f.md5) continue;
+      const t = await io.text(f.id); await S.writeText(S.j(S.SYS, 'progress', name), t);
+      st.prog[name] = { id: f.id, l: md5(t), r: f.md5 }; rep.progress = true;
+    }
+  }
+
   // プロット：PC が決めた版（_作品情報.json の plot）をスマホのプロットの写しにする
   if (!dry) for (const w of L.works) {
     const m = (await S.readMeta(w)) || {}; const pl = m.plot; if (!pl || !pl.key) continue;
@@ -279,18 +305,20 @@ function status(o) { lsSet('ss.drive', Object.assign(cfg(), o)); }
 async function syncNow(reason) {
   if (busy) { again = true; return busy; }
   const c = cfg(); if (!c.auto || !c.shelfId || !c.email) return null;
+  let rep = null, err = null;
   busy = (async () => {
-    let rep = null, err = null;
     try { rep = await run(false); status({ lastAt: rep.at, lastErr: '', last: { down: rep.down.length, up: rep.up.length, conflicts: rep.conflicts.length, gone: rep.goneLocal.length + rep.goneRemote.length } }); }
     catch (e) { err = e; status({ lastErr: (e && e.message) || 'そろえられませんでした', lastErrAt: Date.now() }); }
-    window.dispatchEvent(new CustomEvent('shobo:sync', { detail: { rep, err, reason } }));
-    return rep;
   })();
-  try { return await busy; } finally { busy = null; if (again) { again = false; kick(3000); } }
+  try { await busy; } finally { busy = null; }
+  // 1.1.34：知らせるのは「そろえ終わった（busy を外した）」あと。先に知らせると、設定の欄が「そろえています…」のまま残っていた
+  window.dispatchEvent(new CustomEvent('shobo:sync', { detail: { rep, err, reason } }));
+  if (again) { again = false; kick(3000); }
+  return rep;
 }
 function kick(ms) { clearTimeout(kickT); kickT = setTimeout(() => syncNow('auto'), ms || 0); }
 // 書房の中で原稿を変えたら、少し待ってから送る
-for (const fn of ['writeChapter', 'createChapter', 'renameChapter', 'trashChapter', 'createWork', 'renameWork', 'trashWork', 'restoreTrash', 'setCover', 'setFace', 'setShiori', 'setOrder', 'setHidden', 'writeMemo', 'savePlot', 'createPlot', 'importFiles', 'importBundle']) {
+for (const fn of ['writeChapter', 'createChapter', 'renameChapter', 'trashChapter', 'createWork', 'renameWork', 'trashWork', 'restoreTrash', 'setCover', 'setFace', 'setShiori', 'setOrder', 'setHidden', 'writeMemo', 'savePlot', 'createPlot', 'importFiles', 'importBundle', 'writeDeviceProgress']) {
   const orig = api[fn]; if (typeof orig !== 'function') continue;
   api[fn] = function () { const r = orig.apply(this, arguments); Promise.resolve(r).then(() => { if (cfg().auto) kick(8000); }, () => {}); return r; };
 }
