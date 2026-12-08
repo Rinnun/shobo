@@ -1,6 +1,6 @@
 // Keeps the app's own files on the iPhone so it opens without a connection.
 // The writing itself is not here: it lives in IndexedDB and never leaves the phone.
-const VERSION = '1.1.34-a5ac2a69';
+const VERSION = '1.2.0-2f4e3c75';
 const CORE = 'shobo-core-' + VERSION, FONTS = 'shobo-fonts';
 const CORE_FILES = ["./", "./about.html", "./android.css", "./api-android.js", "./base.css", "./bgm-gen.js", "./boot-guard.js", "./drive-sync.js", "./fakescript.js", "./fonts/fonts.css", "./help/cover.jpg", "./help/memo.jpg", "./help/plot.jpg", "./help/plotfield.jpg", "./help/tabmenu.jpg", "./icon-180.png", "./icon-192.png", "./icon-512.png", "./icon.png", "./index.html", "./manifest.webmanifest", "./mdtools.js", "./privacy.html", "./renderer.js", "./sync-engine.js", "./web-boot.js", "./web-cap.js", "./web.css"];
 

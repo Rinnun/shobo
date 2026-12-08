@@ -837,3 +837,17 @@ body.reading{overflow:hidden}
 /* フォルダ選び・確かめの窓：スマホの幅ではボタンを縦に（金のボタンが上） */
 html.android .dlg.sy-pick .row{flex-direction:column-reverse;align-items:stretch}
 html.android .dlg.sy-pick .row .spacer{display:none}
+
+/* ---------- v1.2.0 雲海駆動記念（非売品。自動同期の記念）：黒に近い紺の地、足もとへ緑・黄・青の細い線を斜めに3本、右上に白い雲 ---------- */
+.sp-unkai{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 24'%3E%3Cpath d='M9 22h23a7 7 0 0 0 1-14 9.5 9.5 0 0 0-18-2.5A6.5 6.5 0 0 0 9 22z' fill='%23eef4fb'/%3E%3C/svg%3E") 50% 1.2%/34% auto no-repeat,linear-gradient(90deg,rgba(0,0,0,.4),rgba(255,255,255,.04) 45%,rgba(0,0,0,.4)),linear-gradient(170deg,transparent 0 80%,#2f9a63 80% 81.8%,transparent 81.8% 83%,#e3b23e 83% 84.8%,transparent 84.8% 86%,#3f74cf 86% 87.8%,transparent 87.8%),linear-gradient(180deg,#1c2130,#12141c);color:#e9c766}
+.sp-unkai .sp-title{color:#ecc44a;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+/* shop sample with a long name (1.2.0): the title block sits halfway between the top band and the stripes */
+.spine.sp-mid .sp-title{margin:auto 0;top:calc(var(--h) * -.05)}
+.fcover.sp-unkai{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 24'%3E%3Cpath d='M9 22h23a7 7 0 0 0 1-14 9.5 9.5 0 0 0-18-2.5A6.5 6.5 0 0 0 9 22z' fill='%23eef4fb'/%3E%3C/svg%3E") 82% 21%/20% auto no-repeat,linear-gradient(90deg,rgba(0,0,0,.4),rgba(255,255,255,.04) 45%,rgba(0,0,0,.4)),linear-gradient(158deg,transparent 0 70%,#2f9a63 70% 72.5%,transparent 72.5% 74%,#e3b23e 74% 76.5%,transparent 76.5% 78%,#3f74cf 78% 80.5%,transparent 80.5%),linear-gradient(180deg,#1c2130,#12141c)}
+.fcover.sp-unkai .fc-t{color:#ecc44a;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.fcover.sp-unkai.ro .fc-box{left:25%;right:25%;top:15%;bottom:35%}
+.fcover.sp-unkai.lo .fc-box{left:14%;right:14%;top:30%;bottom:42%}
+/* 商店の非売品 */
+.gift-pr{color:var(--gold);letter-spacing:.12em}
+.btn.gift-tag{cursor:default;opacity:.85;border-style:dashed;color:var(--muted)}
+.gift-cover{display:flex;justify-content:center;margin:4px 0 2px}

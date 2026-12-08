@@ -305,14 +305,20 @@ function status(o) { lsSet('ss.drive', Object.assign(cfg(), o)); }
 async function syncNow(reason) {
   if (busy) { again = true; return busy; }
   const c = cfg(); if (!c.auto || !c.shelfId || !c.email) return null;
-  let rep = null, err = null;
+  let rep = null, err = null, lost = false;
+  const was = !!c.needLogin;
   busy = (async () => {
-    try { rep = await run(false); status({ lastAt: rep.at, lastErr: '', last: { down: rep.down.length, up: rep.up.length, conflicts: rep.conflicts.length, gone: rep.goneLocal.length + rep.goneRemote.length } }); }
-    catch (e) { err = e; status({ lastErr: (e && e.message) || 'そろえられませんでした', lastErrAt: Date.now() }); }
+    try { rep = await run(false); status({ lastAt: rep.at, lastErr: '', needLogin: false, last: { down: rep.down.length, up: rep.up.length, conflicts: rep.conflicts.length, gone: rep.goneLocal.length + rep.goneRemote.length } }); }
+    catch (e) {
+      err = e;
+      // 1.2.0：ログインが切れた（許可が返された・パスワードを変えたなど）。画面を出さずにはもらい直せないので、ログインし直してもらう
+      lost = !!e && (e.code === 'NEED_CONSENT' || e.status === 401);
+      status({ lastErr: (e && e.message) || 'そろえられませんでした', lastErrAt: Date.now(), needLogin: lost });
+    }
   })();
   try { await busy; } finally { busy = null; }
   // 1.1.34：知らせるのは「そろえ終わった（busy を外した）」あと。先に知らせると、設定の欄が「そろえています…」のまま残っていた
-  window.dispatchEvent(new CustomEvent('shobo:sync', { detail: { rep, err, reason } }));
+  window.dispatchEvent(new CustomEvent('shobo:sync', { detail: { rep, err, reason, lost, newlyLost: lost && !was } }));
   if (again) { again = false; kick(3000); }
   return rep;
 }

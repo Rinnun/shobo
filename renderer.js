@@ -33,7 +33,9 @@ const COVERS = [
   { id: 'kinpaku', name: '金箔', price: 600, grp: 'deco' }, { id: 'madousho', name: '魔導書', price: 700, grp: 'deco' },
   { id: 'seizu', name: '星図', price: 700, grp: 'deco' }, { id: 'ryurin', name: '竜鱗', price: 900, grp: 'deco' },
   { id: 'aozora', name: '青空', price: 600, grp: 'deco' }, { id: 'ramune', name: 'ラムネ', price: 600, grp: 'deco' },
-  { id: 'shinokemuri', name: '死の煙', price: 800, grp: 'deco' }, { id: 'mounengaku', name: '妄念学', price: 800, grp: 'deco' }];
+  { id: 'shinokemuri', name: '死の煙', price: 800, grp: 'deco' }, { id: 'mounengaku', name: '妄念学', price: 800, grp: 'deco' },
+  // v1.2.0 非売品：スマホで Google ドライブにログインした人に配る、自動同期の記念（鱗雲さんの案3「夜の地に三色の線」）
+  { id: 'unkai', name: '雲海駆動記念', price: 0, grp: 'deco', gift: 'drive', spBrk: '雲海駆動／記念', desc: 'Googleドライブとつないだ人に配られる、同期の記念の装丁' }];
 const SLIMES = [
   { id: 'green', name: '若葉', price: 0, grp: 'slime', c: ['#5cc46b', '#c9f2c4', '#22703a'] },
   { id: 'mizu', name: '水色', price: 120, grp: 'slime', c: ['#5bb8e8', '#d4f0ff', '#1d5c88'] },
@@ -248,10 +250,10 @@ function openDlg(html, onBind) {
 }
 // closing on purpose from code (after a button press, or the back button)
 function closeDlg() { dlg.__userClose = true; if (dlg.open) dlg.close(); }
-function confirmDlg(title, body, okLabel) {
+function confirmDlg(title, body, okLabel, okCls, noLabel) {   // okCls・noLabel（1.2.0）：消す確かめでないときの金のボタンと「あとで」
   return new Promise(res => {
     let done = false;
-    openDlg(`<div class="dlg"><h3>${esc(title)}</h3><p style="margin:0">${esc(body)}</p><div class="row"><span class="spacer"></span><button class="btn ghost" data-close>やめる</button><button class="btn danger" id="dOk">${esc(okLabel)}</button></div></div>`, d => {
+    openDlg(`<div class="dlg"><h3>${esc(title)}</h3><p style="margin:0">${esc(body)}</p><div class="row"><span class="spacer"></span><button class="btn ghost" data-close>${esc(noLabel || 'やめる')}</button><button class="btn ${okCls || 'danger'}" id="dOk">${esc(okLabel)}</button></div></div>`, d => {
       d.querySelector('#dOk').addEventListener('click', () => { done = true; closeDlg(); res(true); });
       const onClose = () => {
         if (done) return;
@@ -909,7 +911,7 @@ const spineWidth = chars => Math.round(30 + Math.min(90, Math.sqrt(Math.max(0, c
 const hashN = s => { let h = 0; for (const ch of String(s)) h = (h * 31 + ch.codePointAt(0)) >>> 0; return h; };
 const LABELED = ['seigaiha'];
 // How much of the spine height each design leaves for the title: [share of height, label padding px]
-const TITLE_ROOM = { watoji: [0.74, 18], kosho: [0.44, 14], madousho: [0.55, 0], ryurin: [0.64, 14], shinokemuri: [0.55, 16], mounengaku: [0.52, 16] };
+const TITLE_ROOM = { unkai: [0.72, 0], watoji: [0.74, 18], kosho: [0.44, 14], madousho: [0.55, 0], ryurin: [0.64, 14], shinokemuri: [0.55, 16], mounengaku: [0.52, 16] };
 // ---- Title fitting (v1.1.2) ----
 // One line first. Only when that makes the letters much smaller, break between phrases:
 // after の・と・を・に・へ・は・が・や・も that follow a kanji, and where kanji meets katakana.
@@ -970,14 +972,14 @@ function fitTitleBox(o) {
 // measurements made before the book fonts arrive are thrown away
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { tfCache.clear(); if (S.view === 'library') renderLibrary(); }).catch(() => {});
 const LABEL_TITLE = ['seigaiha', 'watoji', 'kosho', 'ryurin', 'aozora', 'shinokemuri', 'mounengaku'];
-function spineHTML(id, title, w, h, brk) {
+function spineHTML(id, title, w, h, brk, al) {
   id = COVERS.some(c => c.id === id) ? id : 'kraft';
   const fs = Math.max(9, Math.min(16, Math.round((w - 12) * 0.62)));
   let t = '';
   if (title) {
     const [ratio, padv] = TITLE_ROOM[id] || [0.64, LABELED.includes(id) ? 12 : 0];
     const room = Math.max(20, Math.floor(h * ratio - padv));
-    const r = fitTitleBox({ title, brk: brk || '', v: true, w: Math.max(10, w - 8 - (LABEL_TITLE.includes(id) ? 6 : 0)), h: room, max: fs, oneMin: Math.min(fs, 11), min: 9, ls: 0.06, al: TITLE_ALIGN });
+    const r = fitTitleBox({ title, brk: brk || '', v: true, w: Math.max(10, w - 8 - (LABEL_TITLE.includes(id) ? 6 : 0)), h: room, max: fs, oneMin: Math.min(fs, 11), min: 9, ls: 0.06, al: al || TITLE_ALIGN });
     // --tfh: the length the fit was made for. base.css keeps the title to it, so it breaks where the fit broke it (1.1.22)
     t = `<span class="sp-title ${r.cls}" style="font-size:${r.f}px;letter-spacing:.06em;--tfh:${room}px">${r.inner}</span>`;
   }
@@ -993,6 +995,7 @@ const COVER_LABEL = ['watoji', 'seigaiha', 'seizu', 'aozora'];
 const COVER_BOX = {
   shinokemuri: { ro: [0.333, 0.52, 0, 0], lo: [0.533, 0.235, 0, 0] },
   mounengaku: { ro: [0.28, 0.65, 0, 0], lo: [0.52, 0.30, 0, 0] },
+  unkai: { ro: [0.5, 0.5, 0, 0], lo: [0.72, 0.28, 0, 0] },
   ryurin: { ro: [0.42, 0.72, 10, 16], lo: [0.64, 0.40, 14, 12] },
   kosho: { ro: [0.62, 0.35, 10, 12], lo: [0.68, 0.35, 10, 12] },
   madousho: { ro: [0.62, 0.68, 20, 12], lo: [0.68, 0.54, 20, 12] } };
@@ -3163,6 +3166,14 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 window.addEventListener('shobo:sync', async e => {
   const d = e.detail || {}, r = d.rep;
   if (S.view === 'settings') renderDrive();
+  if (d.err && d.lost) {
+    // 1.2.0：ログインが切れたら、一度だけ知らせて、その場でログインし直せるようにする（あとは設定の欄に出したまま）
+    if (d.newlyLost || d.reason === 'button') {
+      if (!dlg.open) { if (await confirmDlg('ドライブのログインが切れました', 'もう一度ログインすると、また自動でそろえます。そろえられない間に書いたものは、このスマホに残っています。', 'もう一度ログイン', 'gold', 'あとで')) dvRelogin(); }
+      else toast('ドライブのログインが切れました。設定からもう一度ログインしてください', 6000);
+    }
+    return;
+  }
   if (d.err) { if (d.reason === 'button' || d.reason === 'first') toast('そろえられませんでした：' + ((d.err && d.err.message) || ''), 6000); return; }
   if (!r) return;
   if (r.progress) await absorbDevices();
@@ -3285,7 +3296,7 @@ function renderShop() {
   document.querySelectorAll('#shopSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.cat === cat));
   // v1.1.24: the shop lists the designs cheapest first within each group (the cover window keeps the order they were added)
   let list = catalog(cat);
-  if (cat === 'cover') { const gi = g => list.findIndex(x => x.grp === g); list = list.slice().sort((a, b) => gi(a.grp) - gi(b.grp) || a.price - b.price); }
+  if (cat === 'cover') { const gi = g => list.findIndex(x => x.grp === g); list = list.slice().sort((a, b) => gi(a.grp) - gi(b.grp) || (a.gift ? 1 : 0) - (b.gift ? 1 : 0) || a.price - b.price); }
   const owned = p.owned[cat];
   $('#shopHint').textContent = { cover: '買った装丁は、書斎の作品ページで背表紙を' + (IS_ANDROID ? '長押し' : 'クリック') + 'すると選べます。', slime: '選んだ討伐対象が毎日あらわれます。設定で「持っているものから毎日ランダム」にもできます。', bgm: '「▶ 試聴」で20秒ほど聞けます。買った曲を選んで、上の「♪ BGM」で再生します。', spark: '打つたびに散る火花の色です。ゾーンに入ると、選んだ色にほかの色が混ざって華やかになります。', script: '本棚をシェアするときに、題を伏せる字です。作品ページの「本棚シェア」で、作品ごとに選べます。異世界文字は初めから使えます。' }[cat];
   let grp = null;
@@ -3293,16 +3304,17 @@ function renderShop() {
     const head = it.grp && it.grp !== grp && GROUPS[it.grp] ? `<div class="grp-h"><h3>${GROUPS[it.grp][0]}</h3><span class="muted small">${GROUPS[it.grp][1]}</span></div>` : ''; grp = it.grp;
     const own = owned.includes(it.id); const on = cat === 'cover' ? false : p.equipped[cat] === it.id;
     let pv = '';
-    if (cat === 'cover') pv = spineHTML(it.id, it.name, 34, 88);
+    if (cat === 'cover') pv = it.spBrk ? spineHTML(it.id, it.name, 34, 88, it.spBrk, 'center').replace('class="spine ', 'class="spine sp-mid ') : spineHTML(it.id, it.name, 34, 88);   // spBrk: a long name split into centred columns, set in the middle of the spine, in the shop (1.2.0)
     else if (cat === 'slime') pv = `<canvas width="96" height="72" data-sl="${it.id}"${isMonster(it.id) ? ' class="mon"' : ''}></canvas>`;
     else if (cat === 'script') pv = scriptSample(it.id);
     else if (cat === 'spark') pv = `<div class="spark-pv">${[3, 5, 2, 4, 3].map((s, i) => `<i style="width:${s * 2}px;height:${s * 2}px;background:${it.c};box-shadow:0 0 ${s * 3}px ${it.c};opacity:${0.55 + i % 2 * 0.4}"></i>`).join('')}</div>`;
     else pv = `<div class="wave">${Array.from({ length: 12 }, (_, i) => `<i style="height:${it.id === 'none' ? 4 : 8 + Math.round(Math.abs(Math.sin((i + 1) * (it.id.length + 1))) * 28)}px;animation-delay:${-(i * 0.37 % 1).toFixed(2)}s"></i>`).join('')}</div>`
       + (it.id === 'none' ? '' : `<button class="pv-play" data-pv="${it.id}" aria-pressed="${PV.id === it.id}">${PV.id === it.id ? '■ 止める' : '▶ 試聴'}</button>`);
-    const act = !own ? `<button class="btn sm gold" data-buy="${it.id}" ${p.coins < it.price ? 'disabled' : ''}><span class="coin"></span> ${fmt(it.price)}で買う</button>`
+    const act = !own && it.gift ? `<span class="btn sm gift-tag" aria-disabled="true">ドライブ同期で配布</span>`
+      : !own ? `<button class="btn sm gold" data-buy="${it.id}" ${p.coins < it.price ? 'disabled' : ''}><span class="coin"></span> ${fmt(it.price)}で買う</button>`
       : cat === 'cover' || cat === 'script' ? `<span class="muted small">所持</span>`
         : on ? `<span class="small" style="color:var(--gold)">使用中</span>` : `<button class="btn sm" data-eq="${it.id}">使う</button>`;
-    return head + `<div class="good ${on ? 'on' : ''}"><div class="pv${cat === 'bgm' ? ' bgm' : ''}${cat === 'bgm' && PV.id === it.id ? ' playing' : ''}">${pv}</div><div class="nm">${esc(it.name)}</div>${it.desc ? `<div class="muted small">${esc(it.desc)}</div>` : ''}<div class="pr">${own ? '' : `<span class="coin"></span>${fmt(it.price)}`}</div>${act}</div>`;
+    return head + `<div class="good ${on ? 'on' : ''}"><div class="pv${cat === 'bgm' ? ' bgm' : ''}${cat === 'bgm' && PV.id === it.id ? ' playing' : ''}">${pv}</div><div class="nm">${esc(it.name)}</div>${it.desc ? `<div class="muted small">${esc(it.desc)}</div>` : ''}<div class="pr">${own ? '' : it.gift ? '<span class="gift-pr">非売品</span>' : `<span class="coin"></span>${fmt(it.price)}`}</div>${act}</div>`;
   }).join('');
   fakeTitles($('#goods'));
   $('#goods').querySelectorAll('canvas[data-sl]').forEach(cv => { const v = new SlimeView(cv, { static: true }); v.color = cv.dataset.sl; v.draw(1200); });
@@ -3313,7 +3325,7 @@ function renderShop() {
 document.querySelectorAll('#shopSeg button').forEach(b => b.addEventListener('click', () => { S.shopCat = b.dataset.cat; renderShop(); }));
 function buy(cat, id) {
   const p = P(); const list = catalog(cat); const it = list.find(x => x.id === id);
-  if (!it || p.coins < it.price || p.owned[cat].includes(id)) return;
+  if (!it || it.gift || p.coins < it.price || p.owned[cat].includes(id)) return;
   p.coins -= it.price; p.owned[cat] = [...p.owned[cat], id]; saveProgress(true);
   renderHeader(); renderShop(); toast(it.name + 'を手に入れました');
 }
@@ -3336,10 +3348,10 @@ function renderDrive() {
   const panel = $('#sDrivePanel'); if (!panel) return;
   const D = window.shoboDrive; panel.hidden = !D; if (!D) return;
   const st = dvState(), body = $('#sDriveBody');
-  const acct = st.email ? `<div class="sy-acct"><div class="av">${esc((st.name || st.email).slice(0, 1))}</div><div class="t">ログイン中<br><span class="muted">${esc(st.email)}</span></div><button class="btn sm" id="dvOut">ログアウト</button></div>` : '';
+  const acct = st.email ? `<div class="sy-acct"><div class="av">${esc((st.name || st.email).slice(0, 1))}</div><div class="t">${st.needLogin ? 'ログインが切れています' : 'ログイン中'}<br><span class="muted">${esc(st.email)}</span></div><button class="btn sm" id="dvOut">ログアウト</button></div>` : '';
   const msg = (DV.err ? `<p class="sy-err">${esc(DV.err)}</p>` : '') + (DV.msg ? `<p class="sy-ok">${esc(DV.msg)}</p>` : '');
   if (!st.email) {
-    body.innerHTML = `<p class="note">ドライブの本棚と、このスマホを直接つなぎます。今は試しの段階なので、ドライブの本棚を<b>見るだけ</b>で、書き換えはしません。</p>
+    body.innerHTML = `<p class="note">ドライブの本棚と、このスマホを直接つなぎます。ログインして本棚のフォルダを選ぶと、章やコイン・設定を自動でそろえられます。</p>
       <div class="row"><button class="btn" id="dvIn" ${DV.busy ? 'disabled' : ''}>${DV.busy ? 'ログイン中…' : 'Googleでログイン'}</button></div>${msg}
       <p class="note">ログインすると「このアプリは Google で確認されていません」の画面が出ます。「続行」（または「詳細」→「蛇喰鷲書房に移動」）で進んでください（自分たちで作ったアプリなので大丈夫です）。</p>`;
   } else if (!st.shelfId) {
@@ -3359,6 +3371,9 @@ function renderDrive() {
     else if (!st.auto) sync = `<div class="sy-box"><p class="note"><b>自動でそろえる</b>：書房を開いたとき・書いたあと・1分ごとに、ドライブの本棚とこのスマホの本棚の章をそろえます。PC で書いた章はスマホに、スマホで書いた章はドライブ（PC）に届きます。</p>
         <div class="row"><button class="btn gold" id="dvStart" ${DV.busy ? 'disabled' : ''}>${DV.busy ? '確かめています…' : 'そろえ始める'}</button></div>
         <p class="note">始める前に、何が起きるかの一覧を見せます。コイン・レベル・ログインボーナス・設定もそろいます（文字の大きさや行間などの見た目の設定は、端末ごと）。</p></div>`;
+    else if (st.needLogin) sync = `<div class="sy-box"><p class="sy-err">ドライブのログインが切れています。もう一度ログインすると、また自動でそろえます。</p>
+        <p class="note">そろえられない間に書いたものは、このスマホに残っています。</p>
+        <div class="row"><button class="btn gold" id="dvRe" ${DV.busy ? 'disabled' : ''}>${DV.busy ? 'ログイン中…' : 'もう一度ログイン'}</button><button class="btn sm" id="dvStop">止める</button></div></div>`;
     else {
       const last = st.lastAt ? `最後にそろえた ${dvTime(st.lastAt)}` + (st.last ? `（受け取り ${st.last.down}・送り ${st.last.up}${st.last.conflicts ? '・二つ残した ' + st.last.conflicts : ''}）` : '') : 'まだそろえていません';
       sync = `<div class="sy-box"><p class="sy-on"><span class="dot${running ? ' busy' : ''}"></span>${running ? 'そろえています…' : '自動でそろえています'}</p><p class="note">${esc(last)}</p>${st.lastErr && (!st.lastAt || (st.lastErrAt || 0) > st.lastAt) ? `<p class="sy-err">${esc(st.lastErr)}（電波が戻れば、次にまた試します）</p>` : ''}
@@ -3370,7 +3385,7 @@ function renderDrive() {
       <div class="row"><button class="btn sm" id="dvPick">選び直す</button><button class="btn sm" id="dvLook" ${DV.busy ? 'disabled' : ''}>${DV.busy && !st.auto ? '読んでいます…' : 'ドライブの中を見る'}</button></div>${list}`;
   }
   const on = (id, f) => { const b = $('#' + id); if (b) b.onclick = f; };
-  on('dvIn', dvLogin); on('dvOut', dvLogout); on('dvPick', dvPick); on('dvLook', dvLook); on('dvStart', dvStart);
+  on('dvIn', dvLogin); on('dvRe', dvRelogin); on('dvOut', dvLogout); on('dvPick', dvPick); on('dvLook', dvLook); on('dvStart', dvStart);
   on('dvNow', () => { window.shoboSync.now(); setTimeout(renderDrive, 50); });
   on('dvStop', async () => { if (await confirmDlg('自動でそろえるのを止める', 'このスマホとドライブの本棚を、自動ではそろえなくなります。もう一度始めるときは、また最初の確かめから。', '止める')) { window.shoboSync.stop(); await window.shoboSync.forget(); DV.msg = '止めました'; renderDrive(); } });
   const ul = $('#dvList');
@@ -3381,8 +3396,25 @@ function renderDrive() {
 }
 async function dvLogin() {
   if (DV.busy) return; DV.busy = true; DV.err = DV.msg = ''; renderDrive();
-  try { const me = await window.shoboDrive.login(); dvSave(Object.assign(dvState(), { email: me.email || '（メールを読めませんでした）', name: me.name || '' })); DV.msg = 'ログインできました'; }
+  try { const me = await window.shoboDrive.login(); dvSave(Object.assign(dvState(), { email: me.email || '（メールを読めませんでした）', name: me.name || '' })); DV.msg = 'ログインできました'; setTimeout(giveUnkai, 300); }
   catch (e) { DV.err = dvErr(e); }
+  finally { DV.busy = false; renderDrive(); }
+}
+// 1.2.0：ログインが切れたあと、もう一度ログインする。別のアカウントだったら本棚は選び直し
+async function dvRelogin() {
+  if (DV.busy) return; DV.busy = true; DV.err = DV.msg = ''; renderDrive();
+  try {
+    const me = await window.shoboDrive.login(), st = dvState();
+    if (st.email && me.email && me.email !== st.email) {
+      if (window.shoboSync) await window.shoboSync.forget();
+      dvSave({ email: me.email, name: me.name || '' }); DV.view = null; DV.open = {};
+      DV.msg = '前と別のアカウントでログインしました。本棚のフォルダを選び直してください';
+    } else {
+      dvSave(Object.assign(st, { needLogin: false, lastErr: '', name: me.name || st.name || '' }));
+      DV.msg = 'ログインし直しました'; setTimeout(giveUnkai, 300);
+      if (window.shoboSync && st.auto) setTimeout(() => window.shoboSync.now(), 100);
+    }
+  } catch (e) { DV.err = dvErr(e); }
   finally { DV.busy = false; renderDrive(); }
 }
 async function dvLogout() {
@@ -3408,6 +3440,14 @@ async function dvPeek(id, name) {
     const p = dlg.querySelector('.note'); if (!p) return;
     p.outerHTML = `<pre class="sy-head">${esc(t) || '（空っぽの章です）'}${t.length >= 300 ? '\n……' : ''}</pre><p class="note">ドライブにある今の中身の、頭の約300字です。</p>`;
   } catch (e) { const p = dlg.querySelector('.note'); if (p) { p.className = 'sy-err'; p.textContent = dvErr(e); } }
+}
+// v1.2.0 雲海駆動記念：スマホで Google にログインしている人に配る（持ち物は PC とも合わさる）
+function giveUnkai() {
+  const p = P(); if (!p || !window.shoboDrive || !(dvState().email) || p.owned.cover.includes('unkai')) return false;
+  p.owned.cover = [...p.owned.cover, 'unkai']; saveProgress(true);
+  const show = () => openDlg(`<div class="dlg celebrate"><h3>雲海駆動記念</h3><div class="gift-cover">${coverHTML('unkai', '蛇喰鷲書房', 112, 'ro', '')}</div><p class="gift-line">Google ドライブとの同期の記念に、装丁「雲海駆動記念」が届きました。</p><p class="muted small" style="margin:0">作品ページの背表紙を押すと選べます（商店では売っていない装丁です）。</p><div><button class="btn gold" data-close>受け取る</button></div></div>`);
+  if (dlg.open) dlg.addEventListener('close', show, { once: true }); else show();
+  return true;
 }
 // v1.1.33 初めてそろえる前に、何が起きるかを見せる（ドライブにもスマホにも、まだ何もしない）
 async function dvStart() {
@@ -4116,7 +4156,7 @@ $('#bgmBtn').addEventListener('click', () => {
   setView(['library', 'editor', 'battle', 'shop', 'settings'].includes(S.view) ? S.view : 'library');
   maybeKill();
   // one thing at a time: kill dialog, then login bonus, then the level-up banner (it would sit under a dialog's backdrop)
-  const afterLogin = () => checkLevel(true);
+  const afterLogin = () => { checkLevel(true); setTimeout(giveUnkai, 600); };
   const showLogin = () => { checkLogin(); if (dlg.open) dlg.addEventListener('close', afterLogin, { once: true }); else afterLogin(); };
   if (dlg.open) dlg.addEventListener('close', showLogin, { once: true }); else showLogin();
   let lastDay = dayKey();
