@@ -1463,7 +1463,10 @@ async function rdLoad(i) {
   if (t != null) RD.txt.set(c.id, t); return t;
 }
 // 縦中横：半角の数字1〜2桁と「!?」「！？」などの2文字（esc の前に切り分ける。&#39; の数字をつかまないように）
-const rdTcy = l => l.split(/((?<![0-9])[0-9]{1,2}(?![0-9])|[!?！？]{2})/).map((x, k) => k % 2 ? `<span class="tcy">${esc(x)}</span>` : esc(x)).join('');
+// 1.2.1 縦書きでは “ ” と ‘ ’ を 〝 〟 で見せる（原稿は書き換えない。1字を1字に置き換えるので、しおりの位置はずれない）。
+// “ ” はいつも置き換える。’ は英語の don’t などにも使うので、‘ と対になっているときだけ置き換える。
+const rdQuote = l => l.replace(/‘([^‘’\n]*)’/g, '〝$1〟').replace(/[“‘]/g, '〝').replace(/”/g, '〟');
+const rdTcy = l => (l = rdQuote(l)).split(/((?<![0-9])[0-9]{1,2}(?![0-9])|[!?！？]{2})/).map((x, k) => k % 2 ? `<span class="tcy">${esc(x)}</span>` : esc(x)).join('');
 function rdVHtml(i, t) {
   const c = RD.chs[i]; let o = 0;
   const body = t == null ? '<div class="ln">（この章を読み込めませんでした）</div>'
@@ -2017,6 +2020,55 @@ document.querySelectorAll('.ed-tools [data-wrap]').forEach(b => b.addEventListen
   insertAtCaret(l + sel + r, l.length + sel.length);
 }));
 document.querySelectorAll('.ed-tools [data-ins]').forEach(b => { b.addEventListener('mousedown', e => e.preventDefault()); b.addEventListener('click', () => { if (loaded.key) insertAtCaret(b.dataset.ins); }); });
+/* ---------- 1.2.1 引用符ボタン：押すとボタンに出ている記号（最初は “ ”）、PC は右クリック・スマホは長押しで一覧 ----------
+   選んだ記号はこの端末だけで覚える（localStorage ss.quote。自動同期でそろえない）。 */
+const QUOTES = [
+  { id: 'dq', l: '“', r: '”', name: '二重の引用符' },
+  { id: 'sq', l: '‘', r: '’', name: '一重の引用符' },
+  { id: 'dm', l: '〝', r: '〟', name: 'チョンチョン括弧（縦書き用）' },
+];
+const qCur = () => QUOTES.find(q => q.id === lsGet('ss.quote', 'dq')) || QUOTES[0];
+const qBtn = $('#edQuote');
+let qMenuEl = null;
+function qFace() { if (qBtn) { const q = qCur(); qBtn.textContent = q.l + ' ' + q.r; qBtn.title = q.name + '（PCは右クリック、スマホは長押しで選ぶ）'; } }
+function qInsert(q) {
+  if (!loaded.key) return; q = q || qCur();
+  const sel = edText.value.slice(edText.selectionStart, edText.selectionEnd);
+  insertAtCaret(q.l + sel + q.r, q.l.length + sel.length);
+}
+function closeQMenu() { if (qMenuEl) { qMenuEl.remove(); qMenuEl = null; if (qBtn) qBtn.setAttribute('aria-expanded', 'false'); } }
+function openQMenu() {
+  closeQMenu(); const cur = qCur();
+  const m = document.createElement('div'); m.className = 'q-menu'; m.setAttribute('role', 'menu'); m.style.visibility = 'hidden';
+  m.innerHTML = QUOTES.map(q => `<button type="button" role="menuitemradio" aria-checked="${q.id === cur.id}" data-q="${q.id}" class="${q.id === cur.id ? 'on' : ''}"><span class="ck">${q.id === cur.id ? '✓' : ''}</span><span class="g">${esc(q.l + ' ' + q.r)}</span><span>${esc(q.name)}</span></button>`).join('')
+    + '<div class="sub">選んだ記号がボタンに出て、次からは押すだけで入ります</div>';
+  document.body.appendChild(m); qMenuEl = m; qBtn.setAttribute('aria-expanded', 'true');
+  m.querySelectorAll('[data-q]').forEach(b => {
+    b.addEventListener('mousedown', e => e.preventDefault());
+    b.addEventListener('click', () => { const q = QUOTES.find(x => x.id === b.dataset.q); lsSet('ss.quote', q.id); qFace(); closeQMenu(); qInsert(q); });
+  });
+  const r = qBtn.getBoundingClientRect(), mw = m.offsetWidth, mh = m.offsetHeight;
+  let top = r.bottom + 4; if (top + mh > innerHeight - 8) top = Math.max(8, r.top - mh - 4);
+  m.style.left = Math.max(8, Math.min(innerWidth - mw - 8, r.left)) + 'px'; m.style.top = top + 'px'; m.style.visibility = '';
+}
+if (qBtn) {
+  qFace();
+  // 長押しの作りは「執筆」タブ（v1.1.9）と同じ：Android の本物の長押しは途中で pointercancel が来るので、長く押していたらそれも長押しに数える
+  let lp = null, fired = false, t0 = 0, sx = 0, sy = 0;
+  const stop = () => { clearTimeout(lp); lp = null; };
+  const fire = () => { stop(); if (fired) return; fired = true; try { navigator.vibrate && navigator.vibrate(15); } catch (er) {} openQMenu(); };
+  qBtn.addEventListener('mousedown', e => e.preventDefault());
+  qBtn.addEventListener('selectstart', e => e.preventDefault());
+  qBtn.addEventListener('contextmenu', e => { e.preventDefault(); if (lp) fire(); else if (!fired) openQMenu(); });
+  qBtn.addEventListener('pointerdown', e => { fired = false; stop(); if (e.pointerType === 'mouse') return; t0 = Date.now(); sx = e.clientX; sy = e.clientY; lp = setTimeout(fire, 450); });
+  qBtn.addEventListener('pointermove', e => { if (lp && Math.abs(e.clientX - sx) + Math.abs(e.clientY - sy) > 12) stop(); });
+  qBtn.addEventListener('pointercancel', () => { if (lp && Date.now() - t0 >= 300) fire(); else stop(); });
+  ['pointerup', 'pointerleave'].forEach(t => qBtn.addEventListener(t, stop));
+  qBtn.addEventListener('click', e => { if (fired) { fired = false; e.preventDefault(); return; } closeQMenu(); qInsert(); });
+  document.addEventListener('pointerdown', e => { if (qMenuEl && !e.target.closest('.q-menu') && e.target !== qBtn) closeQMenu(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeQMenu(); });
+  window.addEventListener('resize', closeQMenu);
+}
 $('#edScene').addEventListener('mousedown', e => e.preventDefault());
 $('#edScene').addEventListener('click', insertScene);
 /* ---------- v1.1.28 ルビ：ボタン（Ctrl+R）と読みを入れる小さい窓 ----------
@@ -3505,7 +3557,7 @@ function renderSettings() {
   if (api.version && !S.ver) api.version().then(v => { S.ver = v; $('#sVer').textContent = '蛇喰鷲書房 ' + v.platform + '　バージョン ' + v.version; }).catch(() => {});
   else if (S.ver) $('#sVer').textContent = '蛇喰鷲書房 ' + S.ver.platform + '　バージョン ' + S.ver.version;
   if (!api.relocatePick) $('#sMove').hidden = true;
-  if (IS_ANDROID) { $('#sTrashPanel').hidden = false; renderTrash(); }
+  if (IS_ANDROID) { $('#sTrashPanel').hidden = false; trashFold(false); renderTrash(); }
   renderDrive();
   $('#sScene').value = P().settings.scene;
   $('#sRuby').value = rubyFmt();
@@ -3692,10 +3744,23 @@ if (api.onBack) api.onBack(() => {
   if (S.view !== 'library') { setView('library'); return; }
   api.minimize && api.minimize();
 });
+// 1.2.1 最近消したもの：見出しを押して開け閉め。設定を開くたびに閉じた状態から（元に戻したあとは開いたまま）
+function trashFold(open) {
+  const h = $('#sTrashHead'), b = $('#sTrashBody'); if (!h || !b) return;
+  b.hidden = !open; h.setAttribute('aria-expanded', String(!!open)); h.querySelector('.tp-a').textContent = open ? '▾' : '▸';
+}
+{
+  const h = $('#sTrashHead');
+  if (h) {
+    h.addEventListener('click', () => trashFold($('#sTrashBody').hidden));
+    h.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); trashFold($('#sTrashBody').hidden); } });
+  }
+}
 async function renderTrash() {
   if (!api.listTrash) return;
   const ul = $('#sTrashList'); let items = [];
   try { items = await api.listTrash(); } catch (e) {}
+  $('#sTrashN').textContent = items.length ? items.length + '件' : 'なし';
   ul.innerHTML = items.length ? items.map(t => `<li><span class="t">${t.kind === 'work' ? '作品' : '章'}「${esc(t.name)}」${t.kind === 'chapter' ? `<span class="muted small">（${esc(t.work)}）</span>` : ''}<br><span class="muted small">${new Date(t.at).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}に消去</span></span><button class="btn sm" data-restore="${esc(t.id)}">元に戻す</button></li>`).join('')
     : '<li class="muted small">最近消したものはありません。</li>';
   ul.querySelectorAll('[data-restore]').forEach(b => b.addEventListener('click', async () => {

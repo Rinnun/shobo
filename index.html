@@ -40,6 +40,7 @@ body{margin:0}
 .trash-list .t{min-width:0;word-break:break-all}
 .ed-tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0 8px}
 .ed-tools .sym{font-family:var(--font-mincho);min-width:44px}
+.ed-tools .q-btn{font-size:17px;letter-spacing:.12em;line-height:1;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .tool-sep{width:1px;height:22px;background:var(--line);margin:0 4px}
 .tidy-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;border:1px solid #5a2c25;background:#1d1210;border-radius:10px;padding:8px 12px;margin-bottom:16px}
 .book{position:relative;width:100%}
@@ -225,6 +226,7 @@ body.in-zone #slimeFloat .mini-slime{filter:drop-shadow(0 0 6px rgba(242,196,67,
         <button class="btn sm sym" data-wrap="（|）" title="丸かっこ">（）</button>
         <button class="btn sm sym" data-ins="……" title="三点リーダー2つ">……</button>
         <button class="btn sm sym" data-ins="──" title="ダッシュ2つ">──</button>
+        <button class="btn sm sym q-btn" id="edQuote" title="引用符（PCは右クリック、スマホは長押しで選ぶ）" aria-haspopup="true">“ ”</button>
         <button class="btn sm sym" id="edRuby" title="ルビ（漢字を選んでから。Ctrl+R）">ルビ</button>
         <span class="tool-sep"></span>
         <button class="btn sm" id="edScene" title="場面転換を入れる（Ctrl+Shift+Enter）">＊ 場面転換</button>
@@ -343,9 +345,11 @@ body.in-zone #slimeFloat .mini-slime{filter:drop-shadow(0 0 6px rgba(242,196,67,
         <p class="note pc-only">Google Drive パソコン版を入れて、Drive内のフォルダを保存先にすると、原稿が自動でDriveにも保存されます。コインや討伐記録も同じフォルダに入ります。</p>
       </div>
       <div class="panel stack" id="sTrashPanel" hidden>
-        <h3>最近消したもの</h3>
-        <p class="note">消した作品や章は、ここに30日間残ります。</p>
-        <ul class="trash-list" id="sTrashList"></ul>
+        <h3 class="tp-h" id="sTrashHead" role="button" tabindex="0" aria-expanded="false" aria-controls="sTrashBody"><span>最近消したもの</span><span class="tp-n" id="sTrashN"></span><span class="tp-a" aria-hidden="true">▸</span></h3>
+        <div class="stack" id="sTrashBody" hidden>
+          <p class="note">消した作品や章は、ここに30日間残ります。</p>
+          <ul class="trash-list" id="sTrashList"></ul>
+        </div>
       </div>
       <div class="panel stack" id="sDrivePanel" hidden>
         <h3>自動同期</h3>
@@ -423,6 +427,16 @@ body.in-zone #slimeFloat .mini-slime{filter:drop-shadow(0 0 6px rgba(242,196,67,
         <h3>使い方</h3>
         <p class="muted small" style="margin:0">見出しを押すと開きます。スマホで違うところは「スマホ：」と書いてあります。</p>
         <details>
+          <summary>記号ボタン（かっこ・引用符・場面転換）</summary>
+          <ul>
+            <li>本文の上に並ぶ「」『』（）は、字を選んでから押すとその字をはさみます。何も選ばずに押すと対で入って、カーソルがあいだに来ます。……と──は2つ分を入れます。</li>
+            <li><b>引用符</b>（「──」の右）：押すと、ボタンに出ている記号（最初は “ ”）が入ります。動きはかっこと同じです。<b>PCは右クリック</b>、<span class="muted">スマホは長押し</span>で一覧が出て、“ ”（二重の引用符）／‘ ’（一重の引用符）／〝 〟（チョンチョン括弧・縦書き用）から選べます。選んだものがボタンに出て、次からは押すだけで入ります（選んだものはその端末だけで覚えます）。</li>
+            <li>“ ” と ‘ ’ は横書き用の記号です。閲覧モードの縦書きでは、崩れないように 〝 〟 に置き換えて見せます（原稿の字は変わりません）。全文コピーと md の書き出しは、書いたままの記号で出ます。</li>
+            <li>「ルビ」は下の「ルビ（ふりがな）」を見てください。</li>
+            <li>「＊ 場面転換」（PCは <b>Ctrl+Shift+Enter</b> でも）は、前後に空行を入れて場面転換の記号を入れます。記号は設定の「場面転換の記号」で変えられます。</li>
+          </ul>
+        </details>
+        <details>
           <summary>プロットを書く（プロットモード）</summary>
           <img src="help/tabmenu.jpg" alt="執筆タブを右クリックしたところ" loading="lazy">
           <ul>
@@ -482,7 +496,7 @@ body.in-zone #slimeFloat .mini-slime{filter:drop-shadow(0 0 6px rgba(242,196,67,
             <li>章の終わりまで読むと、そのまま次の章が続きます。途中でやめても、次は「続きから読む」で読みかけの場所から始まります。</li>
             <li>画面をクリックすると上下に操作の帯が出ます。前の章・次の章、線を動かして好きな章へ、「✎ この章を書く」で執筆画面へ。</li>
             <li>右上の「Aa」で、文字の大きさ・行の間・書体を、書くときとは別に変えられます。Esc で目次に戻ります。<span class="muted">スマホ：画面をタップすると帯が出ます。戻るボタンで目次に戻ります。</span></li>
-            <li><b>縦書き</b>：「Aa」の「向き」で縦書きにすると、本のようにページをめくって読めます（右から左へ）。PCの広い窓では見開き、狭い窓とスマホは1ページずつ。左側をクリック（タップ）で次のページ、右側で前のページ、まん中で帯。PCは ←キー・スペース・ホイールで次、→キーで前。スマホは指を右へすべらせても次へ。半角の数字1〜2桁と「!?」は縦の中で横に並べます。</li>
+            <li><b>縦書き</b>：「Aa」の「向き」で縦書きにすると、本のようにページをめくって読めます（右から左へ）。PCの広い窓では見開き、狭い窓とスマホは1ページずつ。左側をクリック（タップ）で次のページ、右側で前のページ、まん中で帯。PCは ←キー・スペース・ホイールで次、→キーで前。スマホは指を右へすべらせても次へ。半角の数字1〜2桁と「!?」は縦の中で横に並べます。“ ” と ‘ ’ は 〝 〟 にして見せます（原稿はそのまま）。</li>
             <li><b>しおり</b>：上の帯の「しおり」で、今のページに挟めます（1つの作品に1本）。挟んだページの右上に小さな◆。「しおりへ飛ぶ」でいつでも戻れます。縦書きでも横書きでも同じしおりで、文字の大きさを変えてもずれません。引き継ぎファイルでPCとスマホにそろいます。</li>
             <li>作品ページの下は「章」「プロット」「本棚シェア」「書き出し・ほか」のタブに分かれています。作品名は題の文字をクリックするか「名前を変える」で直せます。</li>
           </ul>
@@ -515,6 +529,27 @@ body.in-zone #slimeFloat .mini-slime{filter:drop-shadow(0 0 6px rgba(242,196,67,
             <li>表紙の向き：「縦書き・右開き」か「横書き・左開き」。題字の改行：「魔龍／帰巣録」のように「／」を入れたところで折り返します（背表紙にも使われます）。空欄なら自動です。</li>
             <li>装丁は商店で買います。</li>
             <li>本棚の右下の「本棚をシェア」で、本棚を画像にしてSNSやLINEに送れます。棚にのせる作品と、題を伏せる字（異世界文字など）は作品ページの「本棚シェア」タブで作品ごとに選べます。伏せる字は商店の「おまけ」で増やせます。</li>
+          </ul>
+        </details>
+        <details>
+          <summary>自動同期（スマホとドライブ）</summary>
+          <ul>
+            <li><span class="muted">Android 版だけの機能です（iPhone のウェブ版にはありません）。</span>スマホの書房が、Google ドライブの本棚に直接つながります。PCは今までどおり、Gドライブ（Google ドライブのパソコン版）の本棚をそのまま使うので、PC側で設定することはありません。</li>
+            <li>はじめ方：設定の「自動同期」で「Googleでログイン」→「このアプリは Google で確認されていません」の画面は「続行」（または「詳細」→「蛇喰鷲書房に移動」）→ 本棚のフォルダ（PCの本棚と同じ場所）を選ぶ →「そろえ始める」。始める前に、何が起きるかの一覧を見せます。</li>
+            <li>そろえるのは、書房を開いたとき・書いたあと・1分ごと。急ぐときは「今すぐそろえる」。PCで書いた章はスマホに、スマホで書いた章はドライブ（PC）に届きます。</li>
+            <li>同じ章をPCとスマホの両方で書き換えていたときは、どちらも消さずに二つ残します。あとから保存した方が元の名前のまま、もう片方は「章の名前-競合-1208-0309」のように日時の付いた名前になります。いらない方は自分で消してください。</li>
+            <li>片方で消した章は、もう片方でも消えます。スマホでは「最近消したもの」、ドライブではドライブのごみ箱に入り、どちらも30日のあいだ戻せます。</li>
+            <li>コイン・レベル・ログインボーナス・目標の字数などもそろいます。文字の種類・大きさ・行間・音量などの見た目の設定と、引用符ボタンで選んだ記号は、端末ごとです。</li>
+            <li>ログインが切れたときは知らせが出ます。「もう一度ログイン」で元に戻ります。そろえられない間に書いたものは、スマホに残っています。</li>
+            <li>自動同期を使わない人は、今までどおり下の「引き継ぎファイル」でやり取りできます。</li>
+          </ul>
+        </details>
+        <details>
+          <summary>最近消したもの（スマホ）</summary>
+          <ul>
+            <li><span class="muted">スマホとiPhoneのウェブ版：</span>消した作品や章は、設定の「最近消したもの」に30日のあいだ残り、「元に戻す」で戻せます。30日たつと消えます。</li>
+            <li>ふだんは見出しの1行（件数つき）だけになっています。見出しを押すと開き、もう一度押すと閉じます。</li>
+            <li>PCで消したものは、Windows のごみ箱に入ります。</li>
           </ul>
         </details>
         <details>
