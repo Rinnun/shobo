@@ -29,6 +29,7 @@ const COVERS = [
   { id: 'kurikawa', name: '栗皮', price: 150, grp: 'plain' }, { id: 'nibi', name: '鈍色', price: 150, grp: 'plain' },
   { id: 'sora', name: '空色', price: 150, grp: 'plain' }, { id: 'hakka', name: '薄荷', price: 150, grp: 'plain' },
   { id: 'mikan', name: '蜜柑', price: 150, grp: 'plain' },   // v1.1.28 友人のリクエスト（オレンジ系）。題字は焦げ茶
+  { id: 'yamabuki', name: '山吹', price: 150, grp: 'plain' },   // v1.2.4 小松竹さんのリクエスト（#FFBB00）。C案：縁をあまり暗くしない。題字は焦げ茶
   { id: 'seigaiha', name: '青海波', price: 400, grp: 'deco' }, { id: 'watoji', name: '和綴じ', price: 400, grp: 'deco' }, { id: 'kosho', name: '古書', price: 500, grp: 'deco' },
   { id: 'kinpaku', name: '金箔', price: 600, grp: 'deco' }, { id: 'madousho', name: '魔導書', price: 700, grp: 'deco' },
   { id: 'seizu', name: '星図', price: 700, grp: 'deco' }, { id: 'ryurin', name: '竜鱗', price: 900, grp: 'deco' },

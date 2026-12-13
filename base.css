@@ -753,6 +753,9 @@ body.reading{overflow:hidden}
 /* ---------- v1.1.28: 単色「蜜柑」（題字は焦げ茶。金の題字は明るいオレンジの上で沈むため） ---------- */
 .sp-mikan{background:radial-gradient(ellipse at 30% 18%,rgba(255,255,255,.08),transparent 45%),linear-gradient(90deg,#7e3a0c,#e0812a 45%,#80390c);color:#2e1406}
 .sp-mikan .sp-title,.fcover.sp-mikan .fc-t{color:#2e1406;text-shadow:0 1px 0 rgba(255,220,170,.3)}
+/* v1.2.4 単色「山吹」（小松竹さんのリクエスト #FFBB00、デモのC案）。縁をあまり暗くせず、色そのままに見せる。題字は焦げ茶 */
+.sp-yamabuki{background:radial-gradient(ellipse at 30% 18%,rgba(255,255,255,.14),transparent 45%),linear-gradient(90deg,#dc9e00,#ffbb00 45%,#dda000);color:#3a2600}
+.sp-yamabuki .sp-title,.fcover.sp-yamabuki .fc-t{color:#3a2600;text-shadow:0 1px 0 rgba(255,240,190,.35)}
 
 /* ---------- v1.1.28: ルビ（読みを入れる小さい窓・全文コピーの窓・閲覧モードのふりがな） ---------- */
 .rb-pop{position:fixed;z-index:60;display:flex;gap:8px;align-items:center;white-space:nowrap;background:#1a150e;border:1px solid var(--gold-deep);border-radius:10px;padding:10px 12px;box-shadow:0 8px 30px rgba(0,0,0,.65);font-size:14px}
