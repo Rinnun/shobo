@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="書房実験">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<title>書房 ドライブの実験</title>
+<!-- 蛇喰鷲書房のウェブ版（iPhone）で、Google ドライブへのバックアップができるかを試すだけのページ。書房の原稿には触らない。 -->
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:#0f0d0a;color:#efe6d2;font:16px/1.6 -apple-system,"Hiragino Sans","Yu Gothic UI",sans-serif;padding:calc(14px + env(safe-area-inset-top)) 14px calc(24px + env(safe-area-inset-bottom))}
+h1{color:#f2c443;font-size:22px;margin:0 0 4px}
+p{margin:4px 0}.mut{color:#b3a78f;font-size:14px}
+.box{border:1px solid #3a3121;border-radius:10px;padding:12px;margin:12px 0;background:#19150f}
+.box h2{font-size:16px;color:#f2c443;margin:0 0 8px}
+button{display:block;width:100%;min-height:48px;margin:8px 0;border:1px solid #f2c443;border-radius:10px;background:#221c12;color:#f2c443;font:inherit;font-weight:700}
+button.sub{border-color:#6b5c3c;color:#d8cba9;font-weight:400}
+#st div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #2b2418;padding:4px 0;font-size:15px}
+#st b{color:#f2c443;font-weight:700;text-align:right}
+#log{white-space:pre-wrap;font:13px/1.5 ui-monospace,Menlo,monospace;background:#0a0806;border-radius:8px;padding:10px;max-height:46vh;overflow:auto}
+label{display:flex;gap:10px;align-items:center;min-height:44px}input{width:22px;height:22px;accent-color:#f2c443}
+.ok{color:#9fd88a}.ng{color:#ff8f7a}
+</style></head><body>
+<h1>書房 ドライブの実験</h1>
+<p class="mut">書房の原稿には触りません。ドライブの「蛇喰鷲書房_バックアップ」フォルダに、試しのファイルを1つ置くだけです。</p>
+
+<div class="box"><h2>いまの様子</h2><div id="st"></div></div>
+
+<div class="box"><h2>① Google につなぐ</h2>
+<button id="bRedirect">Googleで続ける（ページごと移動）</button>
+<button id="bPopup" class="sub">Googleで続ける（小窓で開く）</button>
+<p class="mut">上が本命です。下はうまくいかなくても大丈夫です（比べるためのボタンです）。</p></div>
+
+<div class="box"><h2>② ドライブで試す</h2>
+<button id="bPut">試しのファイルを置く（上書き）</button>
+<button id="bGet" class="sub">置いたファイルを読み戻す</button></div>
+
+<div class="box"><h2>③ 何も押さずにつなぎ直せるか</h2>
+<button id="bQuiet">ログイン画面なしで、もらい直してみる</button>
+<label><input type="checkbox" id="auto">開いたとき、切れていたら自動でもらい直す</label>
+<p class="mut">次の日など、時間をおいてからもう一度開いて試してほしいところです。</p></div>
+
+<div class="box"><h2>記録</h2><div id="log"></div>
+<button id="bCopy" class="sub">記録をコピー</button><button id="bClear" class="sub">記録と通行証を消す</button></div>
+
+<script>
+{
+const CLIENT = '1066309210962-nqi750dt3sgjspf89f555ce5ga1qrult.apps.googleusercontent.com';
+const SCOPE = 'https://www.googleapis.com/auth/drive.file';
+const HERE = location.origin + location.pathname.replace(/index\.html$/, '');
+const FOLDER = '蛇喰鷲書房_バックアップ', FILE = '書房_実験.json';
+const $ = id => document.getElementById(id);
+const ls = { get(k, d) { try { const v = localStorage.getItem('dt.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('dt.' + k, JSON.stringify(v)); } catch (e) {} } };
+const now = () => new Date().toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+function log(t, cls) { const L = ls.get('log', []); L.push([now(), t, cls || '']); while (L.length > 200) L.shift(); ls.set('log', L); draw(); }
+const standalone = !!(navigator.standalone || matchMedia('(display-mode: standalone)').matches);
+function draw() {
+  const tok = ls.get('tok', null), left = tok ? Math.round((tok.exp - Date.now()) / 60000) : null;
+  const rows = [['開き方', standalone ? 'ホーム画面から' : 'ブラウザで'], ['端末', /iPhone|iPad/.test(navigator.userAgent) ? 'iPhone・iPad' : /Android/.test(navigator.userAgent) ? 'Android' : 'そのほか'],
+    ['通行証', !tok ? 'なし' : left > 0 ? `あと約${left}分` : '切れている'], ['アカウント', ls.get('who', '―')], ['最後に置いた', ls.get('put', '―')]];
+  $('st').innerHTML = rows.map(([a, b]) => `<div><span>${a}</span><b></b></div>`).join('');
+  [...$('st').querySelectorAll('b')].forEach((e, i) => e.textContent = rows[i][1]);
+  const el = $('log'); el.textContent = ''; for (const [t, m, c] of ls.get('log', [])) { const d = document.createElement('div'); d.textContent = t + '  ' + m; if (c) d.className = c; el.appendChild(d); }
+  el.scrollTop = 1e9; $('auto').checked = !!ls.get('auto', false);
+}
+function token() { const t = ls.get('tok', null); return t && t.exp - Date.now() > 60e3 ? t.v : null; }
+function keep(v, sec, how) { ls.set('tok', { v, exp: Date.now() + (+sec || 3600) * 1000 }); log(`通行証をもらった（${how}、${Math.round((+sec || 3600) / 60)}分）`, 'ok'); }
+// ページごと移動する方法（Google の画面へ行って、ここへ戻ってくる）
+function go(quiet) {
+  const st = Math.random().toString(36).slice(2); ls.set('state', { st, quiet: !!quiet, at: Date.now() });
+  log(quiet ? 'ログイン画面なしで Google へ移動…' : 'Google へ移動…');
+  const q = new URLSearchParams({ client_id: CLIENT, redirect_uri: HERE, response_type: 'token', scope: SCOPE, include_granted_scopes: 'true', state: st });
+  if (quiet) q.set('prompt', 'none'); else { const w = ls.get('mail', ''); if (w) q.set('login_hint', w); }
+  location.href = 'https://accounts.google.com/o/oauth2/v2/auth?' + q;
+}
+function back() {
+  if (!location.hash || !/access_token|error/.test(location.hash)) return false;
+  const h = new URLSearchParams(location.hash.slice(1)), s = ls.get('state', null); history.replaceState(null, '', location.pathname);
+  const how = s && s.quiet ? 'ログイン画面なし' : 'ページごと移動', took = s ? ((Date.now() - s.at) / 1000).toFixed(1) + '秒' : '';
+  if (!s || h.get('state') !== s.st) { log('戻ってきたが、合言葉が合わない（使わずに捨てた）', 'ng'); return true; }
+  if (h.get('error')) log(`戻ってきた：${how}では無理だった（${h.get('error')}）${took}`, 'ng');
+  else { keep(h.get('access_token'), h.get('expires_in'), how + '、' + took); whoami(); }
+  ls.set('state', null); return true;
+}
+// 小窓の方法（Google の部品を使う）
+function popup() {
+  log('小窓を開く…');
+  const run = () => google.accounts.oauth2.initTokenClient({ client_id: CLIENT, scope: SCOPE, include_granted_scopes: true,
+    callback: r => r.error ? log('小窓：だめだった（' + r.error + '）', 'ng') : (keep(r.access_token, r.expires_in, '小窓'), whoami()),
+    error_callback: e => log('小窓：だめだった（' + (e && e.type) + '）', 'ng') }).requestAccessToken();
+  if (window.google && google.accounts) return run();
+  const sc = document.createElement('script'); sc.src = 'https://accounts.google.com/gsi/client'; sc.onload = run; sc.onerror = () => log('Google の部品が読めなかった', 'ng'); document.head.appendChild(sc);
+}
+async function api(path, opt = {}) {
+  const t = token(); if (!t) throw new Error('通行証がない・切れている。①を先に');
+  const r = await fetch(path.startsWith('http') ? path : 'https://www.googleapis.com/drive/v3/' + path, { ...opt, headers: { Authorization: 'Bearer ' + t, ...(opt.headers || {}) } });
+  if (!r.ok) throw new Error(r.status + ' ' + (await r.text()).slice(0, 160));
+  return r;
+}
+async function whoami() { try { const j = await (await api('about?fields=user(displayName,emailAddress)')).json(); ls.set('who', j.user.emailAddress); ls.set('mail', j.user.emailAddress); log('アカウント：' + j.user.emailAddress, 'ok'); } catch (e) { log('アカウントが読めない：' + e.message, 'ng'); } }
+const q = s => 'files?fields=files(id,name,modifiedTime,size)&q=' + encodeURIComponent(s);
+async function folder() {
+  const f = (await (await api(q(`name='${FOLDER}' and mimeType='application/vnd.google-apps.folder' and trashed=false`))).json()).files[0];
+  if (f) return f.id;
+  const j = await (await api('files?fields=id', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: FOLDER, mimeType: 'application/vnd.google-apps.folder' }) })).json();
+  log('フォルダ「' + FOLDER + '」を作った', 'ok'); return j.id;
+}
+async function put() {
+  try {
+    const t0 = performance.now(), fid = await folder();
+    const old = (await (await api(q(`name='${FILE}' and '${fid}' in parents and trashed=false`))).json()).files[0];
+    const body = JSON.stringify({ 書房: '実験', 置いた時刻: new Date().toISOString(), 開き方: standalone ? 'ホーム画面' : 'ブラウザ', 端末: navigator.userAgent, 字: 'あいうえお漢字テスト🐉'.repeat(50) });
+    const bd = 'shobo' + Date.now(), meta = old ? {} : { name: FILE, parents: [fid], mimeType: 'application/json' };
+    const multi = `--${bd}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${bd}\r\nContent-Type: application/json\r\n\r\n${body}\r\n--${bd}--`;
+    const url = 'https://www.googleapis.com/upload/drive/v3/files' + (old ? '/' + old.id : '') + '?uploadType=multipart&fields=id,size,modifiedTime';
+    const j = await (await api(url, { method: old ? 'PATCH' : 'POST', headers: { 'Content-Type': 'multipart/related; boundary=' + bd }, body: multi })).json();
+    ls.set('put', now()); log(`置いた（${old ? '上書き' : '新しく'}、${j.size}バイト、${Math.round(performance.now() - t0)}ミリ秒）`, 'ok');
+  } catch (e) { log('置けなかった：' + e.message, 'ng'); }
+}
+async function get() {
+  try {
+    const fid = await folder(), f = (await (await api(q(`name='${FILE}' and '${fid}' in parents and trashed=false`))).json()).files[0];
+    if (!f) return log('まだファイルがない', 'ng');
+    const j = await (await api('files/' + f.id + '?alt=media')).json();
+    log(`読み戻せた（置いた時刻 ${new Date(j.置いた時刻).toLocaleString('ja-JP')}、${j.開き方}から）`, 'ok');
+  } catch (e) { log('読めなかった：' + e.message, 'ng'); }
+}
+$('bRedirect').onclick = () => go(false); $('bPopup').onclick = popup; $('bQuiet').onclick = () => go(true);
+$('bPut').onclick = put; $('bGet').onclick = get;
+$('auto').onchange = e => { ls.set('auto', e.target.checked); log('開いたときの自動：' + (e.target.checked ? 'オン' : 'オフ')); };
+$('bCopy').onclick = async () => { const t = ls.get('log', []).map(r => r[0] + '  ' + r[1]).join('\n'); try { await navigator.clipboard.writeText(t); log('記録をコピーした'); } catch (e) { log('コピーできなかった', 'ng'); } };
+$('bClear').onclick = () => { ['log', 'tok', 'who', 'put', 'state'].forEach(k => ls.set(k, null)); draw(); };
+const came = back();
+if (!came) log(`開いた（${standalone ? 'ホーム画面から' : 'ブラウザで'}）`);
+draw();
+if (!came && ls.get('auto', false) && !token() && ls.get('who', null)) go(true);
+addEventListener('pageshow', draw); document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && draw());
+}
+</script></body></html>
