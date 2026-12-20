@@ -74,7 +74,8 @@ function go(quiet) {
   const st = Math.random().toString(36).slice(2); ls.set('state', { st, quiet: !!quiet, at: Date.now() });
   log(quiet ? 'ログイン画面なしで Google へ移動…' : 'Google へ移動…');
   const q = new URLSearchParams({ client_id: CLIENT, redirect_uri: HERE, response_type: 'token', scope: SCOPE, include_granted_scopes: 'true', state: st });
-  if (quiet) q.set('prompt', 'none'); else { const w = ls.get('mail', ''); if (w) q.set('login_hint', w); }
+  const w = ls.get('mail', ''); if (w) q.set('login_hint', w);   // 2026-12-21: ログイン画面なしのときも、どのアカウントかを伝える（複数のアカウントがあると interaction_required になるため）
+  if (quiet) q.set('prompt', 'none');
   location.href = 'https://accounts.google.com/o/oauth2/v2/auth?' + q;
 }
 function back() {
@@ -109,7 +110,9 @@ async function folder() {
   const j = await (await api('files?fields=id', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: FOLDER, mimeType: 'application/vnd.google-apps.folder' }) })).json();
   log('フォルダ「' + FOLDER + '」を作った', 'ok'); return j.id;
 }
+let busy = false;   // 2026-12-21: 続けて2回押すと、ファイルが2つできていたので
 async function put() {
+  if (busy) return log('いま置いているところ（2回目は無視した）'); busy = true;
   try {
     const t0 = performance.now(), fid = await folder();
     const old = (await (await api(q(`name='${FILE}' and '${fid}' in parents and trashed=false`))).json()).files[0];
@@ -119,7 +122,7 @@ async function put() {
     const url = 'https://www.googleapis.com/upload/drive/v3/files' + (old ? '/' + old.id : '') + '?uploadType=multipart&fields=id,size,modifiedTime';
     const j = await (await api(url, { method: old ? 'PATCH' : 'POST', headers: { 'Content-Type': 'multipart/related; boundary=' + bd }, body: multi })).json();
     ls.set('put', now()); log(`置いた（${old ? '上書き' : '新しく'}、${j.size}バイト、${Math.round(performance.now() - t0)}ミリ秒）`, 'ok');
-  } catch (e) { log('置けなかった：' + e.message, 'ng'); }
+  } catch (e) { log('置けなかった：' + e.message, 'ng'); } finally { busy = false; }
 }
 async function get() {
   try {
