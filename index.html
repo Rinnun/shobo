@@ -355,6 +355,10 @@ body.in-zone #slimeFloat .mini-slime{filter:drop-shadow(0 0 6px rgba(242,196,67,
         <h3>自動同期</h3>
         <div class="stack" id="sDriveBody"></div>
       </div>
+      <div class="panel stack" id="sWebBkPanel" hidden>
+        <h3>ドライブにバックアップ</h3>
+        <div class="stack" id="sWebBkBody"></div>
+      </div>
       <div class="panel stack">
         <h3 id="bxHead">引き継ぎ</h3>
         <p class="note" id="bxNote">全作品とコイン・討伐記録を1つのファイルにまとめます。Driveにアップロードしておけば、別のPCや今後のAndroid版で読み込めます。</p>
@@ -613,6 +617,7 @@ body.in-zone #slimeFloat .mini-slime{filter:drop-shadow(0 0 6px rgba(242,196,67,
 <script src="api-android.js"></script>
 <script src="drive-sync.js"></script>
 <script src="sync-engine.js"></script>
+<script src="web-backup.js"></script>
 <script src="renderer.js"></script>
 </body>
 </html>
