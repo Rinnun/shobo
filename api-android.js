@@ -372,22 +372,31 @@ async function readDeviceProgress(selfId) {
   }
   return out;
 }
-async function exportBundle() {
-  const works = [];
+// v1.2.5 引き継ぎファイルの中身を作る（ウェブ版のドライブのバックアップ web-backup.js も使う）
+async function bundleData() {
+  const works = []; let chars = 0;
   for (const w of await listWorks()) {
     const chapters = [];
-    for (const c of w.chapters) { const { text } = await readChapter(w.id, c.id); chapters.push({ file: c.id, title: c.title, body: text, updatedAt: Math.round(c.mtime) }); }
+    for (const c of w.chapters) { const { text } = await readChapter(w.id, c.id); chars += M.countChars(text); chapters.push({ file: c.id, title: c.title, body: text, updatedAt: Math.round(c.mtime) }); }
     const pj = await readJson(plotPath(w.id), null);
     works.push({ title: w.title, cover: w.cover, face: w.face, titleBreak: w.titleBreak, createdAt: w.createdAt, lookAt: w.lookAt, shiori: w.shiori || undefined, chapters, memos: await readMemos(w.id), plot: pj && pj.edited && typeof pj.text === 'string' ? { key: pj.key, file: pj.file, text: pj.text, updatedAt: pj.updatedAt, edited: true } : undefined });
   }
   const data = { format: 'shobo-bundle', version: 1, app: '蛇喰鷲書房', exportedAt: new Date().toISOString(), progress: await readProgress(), works };
-  const ok = await shareFiles('引き継ぎファイル', [{ name: `蛇喰鷲書房_${WEB ? 'バックアップ' : '引き継ぎ'}_${dayStamp()}.json`, text: JSON.stringify(data) }]);
-  return ok ? { works: works.length, chapters: works.reduce((n, w) => n + w.chapters.length, 0) } : null;
+  return { data, works: works.length, chapters: works.reduce((n, w) => n + w.chapters.length, 0), chars };
+}
+async function exportBundle() {
+  const b = await bundleData();
+  const ok = await shareFiles('引き継ぎファイル', [{ name: `蛇喰鷲書房_${WEB ? 'バックアップ' : '引き継ぎ'}_${dayStamp()}.json`, text: JSON.stringify(b.data) }]);
+  return ok ? { works: b.works, chapters: b.chapters } : null;
 }
 async function importBundle() {
   const files = await pickFiles(false); if (!files.length) return null;
   let data;
   try { data = JSON.parse(files[0].text.replace(/^﻿/, '')); } catch { const e = new Error('ファイルを読めませんでした'); e.code = 'BAD_BUNDLE'; throw e; }
+  return applyBundle(data);
+}
+// v1.2.5 引き継ぎファイルの中身を、今の本棚に合わせる（ウェブ版のドライブから戻すときも使う）
+async function applyBundle(data) {
   if (!data || data.format !== 'shobo-bundle' || !Array.isArray(data.works)) { const e = new Error('引き継ぎファイルではありません'); e.code = 'BAD_BUNDLE'; throw e; }
   const res = { newWorks: 0, added: 0, updated: 0, kept: 0 };
   for (const w of data.works) {
@@ -464,7 +473,7 @@ window.api = {
   saveText: async (name, text) => shareFiles(M.baseName(name), [{ name, text }]),
   copy: async t => { await Clip.write({ string: String(t) }); return true; },
   shareCard,
-  exportChapters, exportBundle, importBundle,
+  exportChapters, exportBundle, importBundle, bundleData, applyBundle,
   readProgress, writeProgress, writeDeviceProgress, readDeviceProgress,
   onBeforeClose: cb => App.addListener('pause', () => cb()),
   onFocus: cb => App.addListener('resume', () => cb()),
