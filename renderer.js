@@ -733,12 +733,52 @@ const mini = new SlimeView($('#miniSlime')), big = new SlimeView($('#bigSlime'))
 
 /* ---------- header / battle ---------- */
 const P = () => S.progress;
+// v1.2.6: 「持っているものから毎日ランダム」の選び方（claude.ai のメモ「蛇喰鷲書房_討伐対象の出方」）
+// 前は hashN('foe'+日付) % 数 で、日付の1の位が1つ進むと順番も1つ進むため、ほぼ順番に回っていた（3体なら3日に1回同じ子）。
+// いまは重み付きのランダム：
+//  ・久しぶりボーナス：N＝持っている数、gap＝最後に出てからの日数。重み × (1 + (max(0, gap−N) ÷ (N/2))²)
+//  ・曜日ボーナス：月 一角ウサギ／火 ドラゴン／水 ケルピー／金 グリフォン／土 三毛クマ は、その曜日だけ重み ×1.4（気のせいくらいの弱さ）
+//  ・買ったばかりの子：買った日から「2N日出ていない」扱いで数える
+// 使う乱数は日付から作る（同じ記録なら PC とスマホで同じ子になる）。記録は progress の
+//  foeSeen {id: 最後に出た日}、foeBought {id: 買った日}、foeStart（この仕組みが始まった日。記録のない子はこの日に出たものとして数える）。
+const FOE_WEEKDAY = { 1: 'ichikaku', 2: 'dragon', 3: 'kelpie', 5: 'griffin', 6: 'mikeguma' };   // getDay()：0＝日曜
+const FOE_WEEKDAY_BONUS = 1.4;
+const keyTime = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d).getTime(); };
+const keyDiff = (a, b) => Math.round((keyTime(a) - keyTime(b)) / 864e5);
+// 日付の文字列から 0〜1 の数（hashN をかき混ぜて、隣の日どうしでも似ない数にする）
+function dayRand(s) {
+  let h = hashN(s) ^ 0x9e3779b9;
+  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b); h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35); h ^= h >>> 16;
+  return (h >>> 0) / 4294967296;
+}
+function foeWeights(p, owned, k) {
+  const N = owned.length, seen = p.foeSeen || {}, bought = p.foeBought || {}, start = p.foeStart || k;
+  const wd = new Date(keyTime(k)).getDay();
+  return owned.map(id => {
+    let gap;
+    if (seen[id] && (!bought[id] || seen[id] >= bought[id])) gap = keyDiff(k, seen[id]);
+    else if (bought[id]) gap = keyDiff(k, bought[id]) + 2 * N;
+    else gap = keyDiff(k, start);
+    let w = 1 + Math.pow(Math.max(0, gap - N) / (N / 2), 2);
+    if (FOE_WEEKDAY[wd] === id) w *= FOE_WEEKDAY_BONUS;
+    return w;
+  });
+}
+function pickFoe(p, owned, k) {
+  const w = foeWeights(p, owned, k), sum = w.reduce((a, b) => a + b, 0);
+  let r = dayRand('foe' + k) * sum;
+  for (let i = 0; i < owned.length; i++) { r -= w[i]; if (r < 0) return owned[i]; }
+  return owned[owned.length - 1];
+}
 // the day's foe: the one chosen in the shop, or (setting) a different owned one each day, fixed for that day
 function foeToday() {
   const p = P(); const k = dayKey();
   const owned = FOES.filter(f => p.owned.slime.includes(f.id)).map(f => f.id);
   if (p.settings.foeRandom && owned.length > 1) {
-    if (!p.foeOf || p.foeOf.day !== k || !owned.includes(p.foeOf.id)) { p.foeOf = { day: k, id: owned[hashN('foe' + k) % owned.length] }; saveProgress(); }
+    if (!p.foeStart) p.foeStart = k;
+    if (!p.foeSeen) p.foeSeen = {};
+    if (!p.foeOf || p.foeOf.day !== k || !owned.includes(p.foeOf.id)) { p.foeOf = { day: k, id: pickFoe(p, owned, k), at: Date.now() }; p.foeSeen[p.foeOf.id] = k; saveProgress(); }
+    else if ((p.foeSeen[p.foeOf.id] || '') < k) { p.foeSeen[p.foeOf.id] = k; saveProgress(); }   // ほかの端末で決まった今日の子も記録する
     return p.foeOf.id;
   }
   return FOES.some(f => f.id === p.equipped.slime) ? p.equipped.slime : 'green';
@@ -3439,7 +3479,9 @@ document.querySelectorAll('#shopSeg button').forEach(b => b.addEventListener('cl
 function buy(cat, id) {
   const p = P(); const list = catalog(cat); const it = list.find(x => x.id === id);
   if (!it || it.gift || p.coins < it.price || p.owned[cat].includes(id)) return;
-  p.coins -= it.price; p.owned[cat] = [...p.owned[cat], id]; saveProgress(true);
+  p.coins -= it.price; p.owned[cat] = [...p.owned[cat], id];
+  if (cat === 'slime' && FOES.some(f => f.id === id)) p.foeBought = { ...(p.foeBought || {}), [id]: dayKey() };   // v1.2.6: 買ったばかりの子は出やすく
+  saveProgress(true);
   renderHeader(); renderShop(); toast(it.name + 'を手に入れました');
 }
 function equip(cat, id) {
@@ -3713,7 +3755,12 @@ function mergeProgress(local, incoming) {
     if (!sharedPaths(o).includes(k) && !sharedPaths(m).includes(k)) continue;
     if ((Number(t) || 0) > (Number(m.setAt[k]) || 0)) { const v = getPath(o, k); if (v !== undefined) setPath(m, k, JSON.parse(JSON.stringify(v))); m.setAt[k] = t; }
   }
-  if (o.foeOf && o.foeOf.day && (!m.foeOf || !m.foeOf.day || o.foeOf.day > m.foeOf.day)) m.foeOf = { ...o.foeOf };
+  // v1.2.6: 同じ日に別の子が決まっていたら（記録がそろう前に両方で選んだとき）、先に決まった方にそろえる
+  if (o.foeOf && o.foeOf.day && (!m.foeOf || !m.foeOf.day || o.foeOf.day > m.foeOf.day
+    || (o.foeOf.day === m.foeOf.day && o.foeOf.id !== m.foeOf.id && (Number(o.foeOf.at) || 0) && (Number(o.foeOf.at) || 0) < (Number(m.foeOf.at) || Infinity)))) m.foeOf = { ...o.foeOf };
+  // v1.2.6: 討伐対象の記録は、子ごとに日付の新しい方。始まった日は早い方
+  for (const key of ['foeSeen', 'foeBought']) if (o[key]) { m[key] = m[key] || {}; for (const [id, d] of Object.entries(o[key])) if (d && (!m[key][id] || d > m[key][id])) m[key][id] = d; }
+  if (o.foeStart && (!m.foeStart || o.foeStart < m.foeStart)) m.foeStart = o.foeStart;
   const sum = obj => Object.values(obj).reduce((a, b) => a + (Number(b) || 0), 0);
   const earned = sum(m.kills) + sum(m.loginRewards) + sum(m.levelRewards);
   const spent = CATS.reduce((a, cat) => a + m.owned[cat].reduce((s, id) => s + priceOf(cat, id), 0), 0);
