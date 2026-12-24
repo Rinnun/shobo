@@ -154,7 +154,7 @@ function fire() {
 }
 function arm() { if (st().pending && !tIdle && !busy && token()) { clearTimeout(tIdle); tIdle = setTimeout(fire, IDLE); } }
 // 書き込む道具を包む（どこで書いても「書いた」と分かるように）
-const WRITES = ['writeChapter', 'createChapter', 'renameChapter', 'trashChapter', 'createWork', 'renameWork', 'trashWork', 'restoreTrash',
+const WRITES = ['writeChapter', 'createChapter', 'renameChapter', 'trashChapter', 'moveChapters', 'createWork', 'renameWork', 'trashWork', 'restoreTrash',
   'setCover', 'setFace', 'setShiori', 'setOrder', 'setHidden', 'writeMemo', 'savePlot', 'createPlot', 'clearPlot', 'pickPlotFile', 'importFiles', 'writeProgress'];
 for (const n of WRITES) {
   const f = window.api[n]; if (typeof f !== 'function') continue;
