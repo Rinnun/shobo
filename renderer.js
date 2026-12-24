@@ -704,8 +704,9 @@ function monFrame(id, t, still) {
   const a = MON_ANIM[id]; if (!a || still || reduceMotion) return 'n';
   let k = (t || 0) % a.len; for (const [name, ms] of a.seq) { if (k < ms) return name; k -= ms; } return 'n';
 }
-// v1.2.7: 絵の名前。サキュバスは棲みつきポイントが足りないとふて寝の絵。倒した姿は id + '_dead'（動きがあるのはサキュバスの読書だけ）
-function monKey(id, dead) { if (dead) return id + '_dead'; if (id === 'succubus' && !sucAwake()) return 'succubus_sleep'; return id; }
+// v1.2.7: 絵の名前。倒した姿は id + '_dead'（動きがあるのはサキュバスの読書だけ）
+// v1.2.8: サキュバスは棲みつきポイントが足りないと、倒しても読書すらしてくれず布団にこもったまま（鱗雲さん「サービスしてくれない現金なサキュバス」）
+function monKey(id, dead) { if (id === 'succubus' && !sucAwake()) return 'succubus_sleep'; if (dead) return id + '_dead'; return id; }
 function drawMonster(ctx, W, H, { id, t, hit, dead, still }) {
   ctx.clearRect(0, 0, W, H);
   const key = monKey(id, dead), f = monFrame(key, t, still);
