@@ -324,7 +324,7 @@ async function syncNow(reason) {
 }
 function kick(ms) { clearTimeout(kickT); kickT = setTimeout(() => syncNow('auto'), ms || 0); }
 // 書房の中で原稿を変えたら、少し待ってから送る
-for (const fn of ['writeChapter', 'createChapter', 'renameChapter', 'trashChapter', 'createWork', 'renameWork', 'trashWork', 'restoreTrash', 'setCover', 'setFace', 'setShiori', 'setOrder', 'setHidden', 'writeMemo', 'savePlot', 'createPlot', 'importFiles', 'importBundle', 'writeDeviceProgress']) {
+for (const fn of ['writeChapter', 'createChapter', 'renameChapter', 'trashChapter', 'moveChapters', 'createWork', 'renameWork', 'trashWork', 'restoreTrash', 'setCover', 'setFace', 'setShiori', 'setOrder', 'setHidden', 'writeMemo', 'savePlot', 'createPlot', 'importFiles', 'importBundle', 'writeDeviceProgress']) {
   const orig = api[fn]; if (typeof orig !== 'function') continue;
   api[fn] = function () { const r = orig.apply(this, arguments); Promise.resolve(r).then(() => { if (cfg().auto) kick(8000); }, () => {}); return r; };
 }

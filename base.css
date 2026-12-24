@@ -867,3 +867,16 @@ html.android .dlg.sy-pick .row .spacer{display:none}
 .tp-h:focus-visible{outline:1px solid var(--gold-deep);outline-offset:4px;border-radius:4px}
 .tp-n{font-family:var(--font-ui);font-weight:400;font-size:14px;color:var(--muted);letter-spacing:0}
 .tp-a{margin-left:auto;color:var(--gold);font-size:16px}
+/* v1.2.9：章を別の本へ移す */
+.mv-dlg .mv-what{margin:0;font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.mv-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;max-height:46vh;overflow:auto}
+.mv-list li{display:flex;align-items:center;gap:12px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel-2);cursor:pointer;min-height:52px}
+.mv-list li:hover{border-color:var(--gold-deep)}
+.mv-list li.on{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 0 12px var(--glow)}
+.mv-list li .mc{width:34px;flex:none;line-height:0}
+.mv-list li .mt{font-family:var(--font-display);font-size:16px;min-width:0;overflow-wrap:anywhere}
+.mv-list li .mm{color:var(--muted);font-size:12.5px;margin-left:auto;white-space:nowrap;font-variant-numeric:tabular-nums}
+.mv-list li.new{border-style:dashed;color:var(--gold)}
+.mv-list li.new .plus{width:34px;flex:none;text-align:center;font-size:20px}
+.mv-newname .input{width:100%}
+.chapters li.just-moved{box-shadow:inset 3px 0 0 var(--gold);transition:box-shadow 1.2s}

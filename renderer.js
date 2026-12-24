@@ -1360,6 +1360,60 @@ async function newWork() {
 }
 function openWork(wid) { if (S.openWork !== wid) S.chPick = null; S.openWork = wid; setView('library'); }
 
+// v1.2.9：章を別の本へ移す（小松竹さんの要望）。作品ページの「選ぶ」→「別の本へ移す」。移すだけ（写さない）。
+// 移す先の最後に並ぶ。同じ名前があれば「名前 (2)」。メモも一緒に移る。字数が動いてもダメージ・回復にはしない（原稿を打っていないので数えない）。
+function openMoveDlg(wid, picked) {
+  const ids = picked.map(c => c.id); if (!ids.length) return;
+  const others = shelfWorks().filter(w => w.id !== wid);
+  const names = picked.map(c => c.title), nameTxt = names.length > 6 ? names.slice(0, 6).join('、') + ' ほか' + (names.length - 6) + '章' : names.join('、');
+  let to = null;   // 作品の id、または '' で新しい本
+  openDlg(`<div class="dlg sy-pick mv-dlg"><h3>${ids.length}章を別の本へ移す</h3>
+  <p class="mv-what">移す章：${esc(nameTxt)}</p>
+  <ul class="mv-list" role="listbox" aria-label="移す先の本">${others.map(w => `<li role="option" tabindex="0" data-to="${esc(w.id)}" aria-selected="false"><span class="mc">${coverHTML(w.cover, w.title, 34, w.face, w.titleBreak)}</span><span class="mt">${esc(w.title)}</span><span class="mm">${w.chapters.length}章・${fmt(w.chars)}字</span></li>`).join('')}
+   <li role="option" tabindex="0" class="new" data-to="" aria-selected="false"><span class="plus">＋</span><span>新しい本を作って、そこへ移す</span></li></ul>
+  <div class="mv-newname" hidden><input class="input" id="mvName" maxlength="80" placeholder="新しい本の名前" spellcheck="false" aria-label="新しい本の名前"></div>
+  <p class="note mv-note" style="margin:0"></p>
+  <div class="row"><span class="spacer"></span><button class="btn ghost" data-close>やめる</button><button class="btn gold" id="mvGo" disabled>移す先を選んでください</button></div></div>`, d => {
+    const go = d.querySelector('#mvGo'), note = d.querySelector('.mv-note'), nb = d.querySelector('.mv-newname'), inp = d.querySelector('#mvName');
+    const newTitle = () => inp.value.trim() || '無題の物語';
+    const upd = () => {
+      d.querySelectorAll('[data-to]').forEach(li => { const on = li.dataset.to === to; li.classList.toggle('on', on); li.setAttribute('aria-selected', on); });
+      nb.hidden = to !== '';
+      const dest = to === null ? '' : to === '' ? newTitle() : (workById(to) || {}).title || '';
+      go.disabled = to === null; go.textContent = to === null ? '移す先を選んでください' : to === '' ? `「${dest}」を作って移す` : `「${dest}」へ移す`;
+      note.innerHTML = to === null ? '移しても、スライムへのダメージや回復にはなりません。'
+        : (to === '' ? `新しい本「${esc(dest)}」を作って、選んだ章をそこへ移します。` : `移した章は「${esc(dest)}」のいちばん最後に並びます（あとで▲▼で並べ替えられます）。`) + '章ごとのメモも一緒に移ります。<br>移しても、スライムへのダメージや回復にはなりません。';
+    };
+    d.querySelectorAll('[data-to]').forEach(li => {
+      const pick = () => { to = li.dataset.to; upd(); if (to === '') setTimeout(() => inp.focus(), 0); };
+      li.addEventListener('click', pick); li.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } });
+    });
+    inp.addEventListener('input', upd); inp.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); go.click(); } });
+    go.addEventListener('click', async () => {
+      if (to === null || go.dataset.busy) return; go.dataset.busy = '1';
+      const toNew = to === '', title = newTitle(); closeDlg();
+      try {
+        // 開いている章（またはそのメモ）を移すときは、先に保存しておく
+        if (S.curWork === wid && ids.includes(S.curCh)) { await saveChapter(); await memoSave(); memo.key = null; }
+        const dest = toNew ? await api.createWork(title) : to;
+        const moved = await api.moveChapters(wid, ids, dest) || [];
+        for (const m of moved) sucMove(sucKey(wid, m.from), sucKey(dest, m.to));
+        const rp = lsGet('ss.read.' + wid, null); if (rp && moved.some(m => m.from === rp.ch)) lsSet('ss.read.' + wid, null);
+        if (S.curWork === wid) { const m = moved.find(x => x.from === S.curCh); if (m) { S.curWork = dest; S.curCh = m.to; lsSet('ss.curWork', dest); lsSet('ss.curCh', m.to); loaded.key = null; } }
+        S.chPick = null; await refreshWorks();
+        const dw = workById(dest), dn = dw ? dw.title : title;
+        if (moved.length) {
+          S.mvFlash = { wid: dest, ids: moved.map(m => m.to) }; const fl = S.mvFlash;
+          setTimeout(() => { if (S.mvFlash === fl) { S.mvFlash = null; document.querySelectorAll('#chList .just-moved').forEach(li => li.classList.remove('just-moved')); } }, 8000);
+          openWork(dest); window.scrollTo(0, 0);
+          const ren = moved.filter(m => m.to !== m.from).length;
+          toast(`${moved.length}章を「${dn}」へ移しました` + (ren ? `（同じ名前があった${ren}章は「(2)」などを付けました）` : ''), ren ? 5000 : 3200);
+        } else toast('移せる章がありませんでした');
+      } catch (e) { fileErr(e, '章を移せませんでした'); await refreshWorks().catch(() => {}); }
+    });
+    upd();
+  });
+}
 function openImport(target) {
   const w = target && workById(target);
   const into = w ? `「${esc(w.title)}」の最後に章として追加します。` : '新しい作品として取り込みます。';
@@ -1401,7 +1455,7 @@ function renderWork() {
   <div class="w-tabs" role="tablist">${W_TABS.map(([k, n]) => `<button type="button" role="tab" data-wtab="${k}" aria-pressed="${k === tab}">${n}${k === 'ch' ? `<small>${chs.length}</small>` : ''}</button>`).join('')}</div>
   <div class="w-pane stack" data-pane="ch"${tab === 'ch' ? '' : ' hidden'}>
   <div class="row"><button class="btn sm ghost" id="wSort" title="章の表示順を切り替えます（章の番号は変わりません）">${P().settings.chDesc ? '↓ 最新話から' : '↑ 1話から'}</button><span class="spacer"></span>${chs.length ? `<button class="btn sm ghost" id="wPick" aria-pressed="${!!S.chPick}">${S.chPick ? '選ぶのをやめる' : '選ぶ'}</button>` : ''}<button class="btn sm" id="wAdd">章を追加</button><button class="btn sm" id="wImp">mdを取り込む</button></div>
-  ${S.chPick ? `<div class="tidy-bar ch-pickbar"><span class="muted small" id="chPickCount"></span><button class="btn sm ghost" id="chPickAll">すべて選ぶ</button><span class="spacer"></span><button class="btn sm" id="chHide" disabled>一覧から隠す</button><button class="btn sm danger" id="chTrash" disabled>削除</button></div>` : ''}
+  ${S.chPick ? `<div class="tidy-bar ch-pickbar"><span class="muted small" id="chPickCount"></span><button class="btn sm ghost" id="chPickAll">すべて選ぶ</button><span class="spacer"></span><button class="btn sm" id="chHide" disabled>一覧から隠す</button><button class="btn sm gold" id="chMove" disabled>別の本へ移す</button><button class="btn sm danger" id="chTrash" disabled>削除</button></div>` : ''}
   <ul class="chapters${S.chPick ? ' picking' : ''}" id="chList"></ul>
   ${w.hidden && w.hidden.length ? `<details class="hidden-files"${S.showHidden ? ' open' : ''}><summary>隠しているファイル（${w.hidden.length}）</summary><p class="note">章の一覧に出さず、文字数にも数えていないファイルです。消してはいません。</p><ul class="chapters">${w.hidden.map(h => `<li><span class="t muted">${esc(h.title)}</span><span class="spacer"></span><button class="btn sm" data-unhide="${esc(h.id)}">一覧に戻す</button></li>`).join('')}</ul><div class="row"><span class="spacer"></span><button class="btn sm ghost" id="unhideAll">すべて一覧に戻す</button></div></details>` : ''}
   </div>
@@ -1431,7 +1485,7 @@ function renderWork() {
   ul.innerHTML = chs.length ? shown.map(({ c, i }) => {
     const upOff = desc ? i === last : i === 0, dnOff = desc ? i === 0 : i === last;
     if (S.chPick) return `<li class="${S.chPick.has(c.id) ? 'sel' : ''}"><label class="ch-check"><input type="checkbox" data-pick="${esc(c.id)}" ${S.chPick.has(c.id) ? 'checked' : ''}><span class="ch-no">${i + 1}</span><span class="ch-open"><span class="t">${esc(c.title)}</span><span class="m">${fmt(c.chars)}字</span>${when(c)}</span></label></li>`;
-    return `<li><span class="ch-no">${i + 1}</span><button class="ch-open" data-ch="${esc(c.id)}"><span class="t">${esc(c.title)}</span><span class="m">${fmt(c.chars)}字</span>${when(c)}</button><button class="mv" data-up="${i}" ${upOff ? 'disabled' : ''} aria-label="上へ">▲</button><button class="mv" data-dn="${i}" ${dnOff ? 'disabled' : ''} aria-label="下へ">▼</button><button class="mv" data-rm="${esc(c.id)}" aria-label="章をごみ箱へ">×</button></li>`;
+    return `<li${S.mvFlash && S.mvFlash.wid === wid && S.mvFlash.ids.includes(c.id) ? ' class="just-moved"' : ''}><span class="ch-no">${i + 1}</span><button class="ch-open" data-ch="${esc(c.id)}"><span class="t">${esc(c.title)}</span><span class="m">${fmt(c.chars)}字</span>${when(c)}</button><button class="mv" data-up="${i}" ${upOff ? 'disabled' : ''} aria-label="上へ">▲</button><button class="mv" data-dn="${i}" ${dnOff ? 'disabled' : ''} aria-label="下へ">▼</button><button class="mv" data-rm="${esc(c.id)}" aria-label="章をごみ箱へ">×</button></li>`;
   }).join('')
     : `<li><span class="muted">章がありません。「章を追加」から始めましょう。</span></li>`;
   ul.querySelectorAll('[data-ch]').forEach(b => b.addEventListener('click', () => openChapter(wid, b.dataset.ch)));
@@ -1443,7 +1497,7 @@ function renderWork() {
     const sel = S.chPick;
     const upd = () => {
       const n = sel.size; $('#chPickCount').textContent = n ? n + '章を選んでいます' : '章を選んでください';
-      $('#chHide').disabled = $('#chTrash').disabled = !n;
+      $('#chHide').disabled = $('#chTrash').disabled = $('#chMove').disabled = !n;
       $('#chPickAll').textContent = n === chs.length ? '選択を外す' : 'すべて選ぶ';
       ul.querySelectorAll('[data-pick]').forEach(cb => cb.closest('li').classList.toggle('sel', cb.checked));
     };
@@ -1454,6 +1508,7 @@ function renderWork() {
       try { if (S.curWork === wid && ids.includes(S.curCh)) { await saveChapter(); loaded.key = null; } await api.setHidden(wid, ids, true); S.chPick = null; await refreshWorks(); toast(ids.length + '章を一覧から隠しました'); }
       catch (e) { fileErr(e, '隠せませんでした'); }
     };
+    $('#chMove').onclick = () => openMoveDlg(wid, chs.filter(c => sel.has(c.id)));   // v1.2.9
     $('#chTrash').onclick = async () => {
       const ids = [...sel]; const names = chs.filter(c => sel.has(c.id)).map(c => c.title);
       if (!await confirmDlg(ids.length + '章を削除', (names.length > 6 ? names.slice(0, 6).join('、') + ' ほか' + (names.length - 6) + '章' : names.join('、')) + ' を消します。' + TRASH_NOTE, '削除する')) return;

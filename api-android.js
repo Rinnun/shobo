@@ -237,6 +237,37 @@ async function renameChapter(wid, cid, title) {
   return name;
 }
 
+// v1.2.9：章を別の本へ移す（store.js の moveChapters と同じ）。「最近消したもの」には入れない（消したのではないため）。
+// 自動同期は「移す先に新しい章＋元の本から消えた章」として、ドライブにもそのまま届く。
+async function moveChapters(fromWid, ids, toWid) {
+  if (fromWid === toWid) throw new Error('same work');
+  const dst = wdir(toWid); wdir(fromWid);
+  if (!(await exists(dst))) throw new Error('移す先の本が見つかりません');
+  const sm = await meta(fromWid), dm = await meta(toWid);
+  const smemo = await readMemos(fromWid), dmemo = await readMemos(toWid);
+  const moved = [];
+  try {
+    for (const cid of ids) {
+      const from = cfile(fromWid, cid);
+      if (!(await exists(from))) continue;
+      const ext = (cid.match(M.CH_RE) || ['.md'])[0];
+      const name = await uniqueName(dst, M.baseName(cid), ext);
+      await move(from, j(dst, name));
+      moved.push({ from: cid, to: name }); cache.delete(from);
+      dm.order = [...(dm.order || []).filter(x => x !== name), name];
+      sm.order = (sm.order || []).filter(x => x !== cid); sm.hidden = (sm.hidden || []).filter(x => x !== cid);
+      if (sm.shiori && sm.shiori.ch === cid) sm.shiori = { ch: '', off: 0, at: Date.now() };
+      if (smemo[cid]) { dmemo[name] = smemo[cid]; delete smemo[cid]; }
+    }
+  } finally {
+    if (moved.length) {
+      await writeMeta(toWid, dm); await writeMeta(fromWid, sm);
+      if (moved.some(m => dmemo[m.to])) { await writeMemos(toWid, dmemo).catch(() => {}); await writeMemos(fromWid, smemo).catch(() => {}); }
+    }
+  }
+  return moved;
+}
+
 /* ---- recently deleted (Android has no recycle bin) ---- */
 async function trashIndex() { try { return JSON.parse(await readText(j(SYS, 'trash', 'index.json'))); } catch { return []; } }
 async function writeTrashIndex(list) { await writeText(j(SYS, 'trash', 'index.json'), JSON.stringify(list)); }
@@ -466,7 +497,7 @@ window.api = {
   setCountMode: async ws => { if (M.setCountWs(ws)) cache.clear(); return !!ws; },
   createWork, renameWork, setCover, setFace, setShiori, setOrder, setHidden, trashWork,
   version: async () => { try { const i = await App.getInfo(); return { version: i.version, platform: WEB ? 'iPhone版（ウェブ）' : 'Android版' }; } catch { return { version: '?', platform: WEB ? 'iPhone版（ウェブ）' : 'Android版' }; } }, workMarkdown, workPlain,
-  readChapter, writeChapter, createChapter, renameChapter, trashChapter,
+  readChapter, writeChapter, createChapter, renameChapter, trashChapter, moveChapters,
   readMemo, writeMemo, plotInfo, pickPlotFile, clearPlot, createPlot, savePlot,
   listTrash: trashIndex, restoreTrash,
   importFiles,
