@@ -62,7 +62,9 @@ const MONSTERS = [
   { id: 'kelpie', name: 'ケルピー', price: 2000, grp: 'monster', desc: '水辺にあらわれる馬。たてがみは水草' },
   { id: 'mikeguma', name: '三毛クマ', price: 2000, grp: 'monster', desc: '三色の毛皮を持つクマ。ときどき、鳴き声が三重に聞こえる。' },
   { id: 'griffin', name: 'グリフォン', price: 2500, grp: 'monster', desc: '鷲の頭と翼、獅子の体' },
-  { id: 'dragon', name: 'ドラゴン', price: 3000, grp: 'monster', desc: '翼ある赤き竜' }];
+  { id: 'dragon', name: 'ドラゴン', price: 3000, grp: 'monster', desc: '翼ある赤き竜' },
+  // v1.2.7: 隠しモンスター（売らない・値段0。条件を満たすとある日突然あらわれる。下の「夢魔・サキュバス」の節）
+  { id: 'succubus', name: '夢魔・サキュバス', price: 0, grp: 'monster', gift: true, hidden: true, desc: '欲の匂いにつられて書房に棲みついた夢魔' }];
 const FOES = [...SLIMES, ...MONSTERS];
 // items no longer sold: still priced, so coins recomputed after a merge stay right for anyone who bought them
 const RETIRED = { cover: { sakura: 150, ichimatsu: 300, yozora: 300, sumi: 500 }, slime: { metal: 500, niji: 1200 }, bgm: { journey: 100 } };
@@ -644,6 +646,13 @@ MON_PAL.ichikaku_dead = {"D": "#6e4634", "H": "#d0a093", "A": "#37221b", "K": "#
 MON_PAL.mikeguma = {"A": "#291f19", "B": "#443e40", "C": "#6c5d2a", "D": "#615e5d", "E": "#b63c32", "F": "#a79333", "G": "#84807e", "H": "#a9a094", "I": "#dbcdb1", "J": "#f6eddc", "K": "#faf5e7"};
 MON_PAL.mikeguma_dead = {"O": "#291f19", "K": "#24140e", "R": "#b63c32", "P": "#f09aa2", "Y": "#a79333", "y": "#c2ad4c", "Z": "#867a2a", "z": "#6c5d2a", "W": "#f6eddc", "w": "#fffaf0", "V": "#dbcdb1", "v": "#c5b9a0", "G": "#615e5d", "g": "#84807e", "H": "#4f4b4b", "h": "#443e40"};
 MON_PAL.dragon['0'] = '#2c0a0b';   // v1.2.5: 打ち下ろした翼のふち
+// v1.2.7: 夢魔・サキュバス。起きている姿・ふて寝（棲みつきポイントが足りないとき）・倒した姿（読書）。元データ pc-tools/monster-art/succubus/
+MON_ART.succubus = [".....................AA....AA...........", "....................ADA.....ADAA........", "...................ADA..AAA..ADBA.......", "...................ABAANLLNNAADDA.......", "..............AAA..ABBLLNGGLLABBA.......", "...........AAADHA..AABLLGKKGLLAA..AA....", ".........AADDDAA....ALNGJKKKGLLA..ADAA..", ".......AADDBBAA....ALNLJKKKKKLLA..ABDDA.", "......ADBAEEEBA...ALNLGBKKAAAABAAAACBDDA", ".....ADAEEEEADAA..ALGAAAJKPEKAKJADEECBDA", "....ADAEEECAEEDDAA.ALGPEJKKMKAGLAAEEBEBA", "...ADAEEECABEIEEDDAALGJKKKEIKALLAAEEAEEA", "..ADAAAAEEABEEEECCALLGAAAKKJAGLLAEEBAEEA", "..AA....AEABEEECECALAADBAAKJKGLLAEEABEEA", "........AAABEAAAEEALLDBAAJKJKKLLLAABEAAA", "..........AAA..AALLADAKKJKKKMKAGLA.ABEA.", "....AAA.....AAAALLADAKMKKFKKKMKALA..AA..", "...AEIIAA..ADDDAAGADAKKKKJKKKMKAGLA.....", "..AEIEA.A.ADDDDDAABAAAAKJKKAAAKAGLA.....", "...AEA..A.ADDHDDDAAADDBAEIADBAKAGLA.....", "...AA..A.ADDHDABDDAKAABAEEABBADAGLA.....", "......A..ADHDABDBAKJADDBAABBAADBALLA....", ".....A..ADDHDABBAKKJJADBABAJJADDAGLA....", ".....A..ADHDAAAAAJJFFABAAAKKJAADBALA....", "......AADHDABDHHDDDAAAAAJMKKJAGADBA.....", ".....AAADHDABDDDHHDDAAKKKJKKJAGADBAA....", "...AADBADDBAAABBDDDDDAKKKKKJAAAAADDHAA..", ".AADDBAADDBAA.AABBDDAKKKKKJAA....AABBDAA", "ADDBAAADDAAA....AAAAKKKKJJAA.......AAAAA", "AAA.A.AAA..A........AAAAAAA............."];
+MON_ART.succubus_sleep = ["........................................", "........................................", "........................................", "........................................", "........................................", "........................................", "..........................LLLL..........", "............................L...........", "..............AAAAA........L............", "...........AAAAKKKAAA.....LLLL..........", "........AAAAKKKKKKGGGAAA................", ".......AMMGFKKGFGGFKGKKFAAA.............", "......AMMGGKKFGGGKKKGFGGGGAA............", ".....AMMMFKFGGGGGKGGFGGGGFFAA...........", "...AAMMMFKKGGGGGGGGFGFGGFFFFAA..........", "..AMMMMMFKGGGGGGGGGGGGKKFKKFFA..........", ".AMMAMMFGGGGGGGGGGGGGFKFKFFKFFA.........", "AMMAMMLFGGGGGGGGGGGFGFKFFFKFFFAA........", "AMMAMMFFGGGGGGGGGGGGFFFKFKFFFGFA........", "ALLMMLFFGGGCCCFFFGFFFGFFKFFFFFCCA.......", ".ALMMLFGGCCCCCCCFFFFFFFFFFFFCCCCTTT.....", "..AAMLFCCCCCCCCCCCCCCCCCCCCCCCCA...T....", ".AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA....T...", ".AJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJ....T...", "...AJAA.....................AJHA.....T..", "...AAA......................AAAA....I.I.", "...................................IIIII", "....................................III.", ".....................................I..", "........................................"];
+MON_ART.succubus_dead = ["..............AAA.....AAAA..............", ".............AFHA......AFFA.............", "............AHFA..AAAA..AFBA............", "...........AFBAVAATTPPAAVABFA...........", "...........AFBAATPPPPPPTAABFA...........", "...........ABBBPTTPPPIITPPBBA...........", "............AAPTTPPIIIIPPPAA............", "............APTPPIPPPIMIPPPA............", "...........APTTIPTPPIMQMIITPA...........", "...........APPPTPPPIMRQQQMIPAAAAA.......", "...........APTTPPPIMQQQBAAMIPAQQMA......", ".....AA...APTPPIPIMQQQBAQQQPQMMAVAA.....", "...AAFA...APPIPIIBQQQQQQQQTBMAIAVAFAA...", "..AFBBA..APPIPIMQQBBQAAAATUTAPPAVABBFA..", ".AFGJBA..APIIAAAAAAQAGDUUATAIPPAVABJGFA.", ".ABGGAFAAAPPPAUUDGAAAQQQQAMPIPAAAFAGGBA.", "AFGJGGBAPPIIPARQQMAQAAAAAAIPPIPPABGGJGFA", "AGGGDBATPPAPPIAAAAAMQQQMJQAIPAPPTABDGGGA", "AGGGBAPPAAAAPPIMMJMQQDQQQQAIPAAAPPABGGGA", "AABBGAAAKSSAAPPAQQQQQJQQQMAPASSKAAAGBBAA", "...AAPASSKSKSSAAAAMQQQQMAASSKSKSSAPAA...", "...APPANLECSSKSSSAAAAMAASSKSSCELNAPPA...", "...APPALCCCECSSKSSAAAASSKSSCECCCLAPPA...", "..APAAACCCCCEEEESSSSSSSSEEEECCCCCAAAPA..", "..APAFFFACCCCCCEEEEEEEEECJJCJJCAFFFAPA..", "..AIAFAAACCCCCCCEALNNLAEJJJJJJJAAAFAIA..", "..APAFFFAACCCCCCEAECCEAECJJJJJCAFFFAPA..", "..APPAFFAACCCCCCCAECCEACCCJJJCCAFFAPPA..", ".ATPABAFALLCCCCCCALNNLACCCCJCCLAFABAPTA.", "..AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.."];
+MON_PAL.succubus = {"A": "#220f2b", "B": "#46204e", "C": "#882049", "D": "#763379", "E": "#cf305d", "F": "#c4566a", "G": "#a05ca9", "H": "#b253a0", "I": "#ff5277", "J": "#ed8b85", "K": "#ffc1a3", "L": "#dda1e5", "M": "#ffe1c7", "N": "#ffe0ff", "P": "#fff8ff"};
+MON_PAL.succubus_sleep = {"L": "#ddb1d2", "H": "#a55f5f", "A": "#1d0d23", "I": "#fa2c55", "C": "#89214d", "F": "#b12956", "M": "#fcf1e4", "B": "#491f3b", "D": "#a9234e", "J": "#eea269", "K": "#fa77a0", "G": "#b32a57", "T": "#7a4378"};
+MON_PAL.succubus_dead = {"A": "#220f2b", "B": "#46204e", "C": "#641838", "D": "#882049", "E": "#952344", "F": "#763379", "G": "#cf305d", "H": "#b253a0", "I": "#a05ca9", "J": "#ff5277", "K": "#d29482", "L": "#eea954", "M": "#ed8b85", "N": "#ffde84", "P": "#dda1e5", "Q": "#ffc1a3", "R": "#ffe1c7", "S": "#ffefcf", "T": "#ffe0ff", "U": "#fff8ff", "V": "#fbf6fa"};
 // v1.2.5: モンスターの動き（パラパラ漫画）。seq の [コマの名前, 長さ（1/1000秒）] を順に繰り返す。'n' は MON_ART の絵そのまま、ほかは frames の絵。
 // 中身は pc-tools/monster-art/v125/apply.py が書き込む（手で直さず、anim.json を直して入れ直す）。
 const MON_ANIM = /*MON_ANIM>*/{
@@ -685,16 +694,22 @@ const MON_ANIM = /*MON_ANIM>*/{
     r1: ["..................D.....................","..........JDJJDBJJKJJJ..................","......DB.HJJJBBJJJJJIBB.................",".....GJJDIFJDFFFJJJJJJJD................",".....JBJFFFFFCCFBJJJJIDDDD..............",".....BJJFGDFFBBFBJJJIDDDDD..............","....BJJFBBBDDDCFJJJJJJJDDDDBB...........","...BGGJIAKDDDDBBJJJJJAADDDDFJII.........","...BBAJJJHDDDDDBBJJIJBDDCCFFFJJII.......","...DJHDBIJJDDDDDBBJJIJBDDFFFFJJJJG......","....BGBBBHJCFFDAJJJJJIBDDDBFFFJJJB......","......BEEHJFFCBBJJJJJBDDDDDFFJFJJJJ.....","......BCEHJJFFFJJJJIJBDDDDBJIFJJJIJD....","......JEIIJJJJJJJJJJBDDFDDAJJJJJJJDD....",".....IBEKJJJJJJJJJJDBDFFFCAJJJJIJJDDD...","....BJJJJJIIIJJJJJBBDFFFFFFJJJJIJDDDD...",".....DJJIHJHJIJJJBDDDFFCFCFBJJIJBDDDA...",".....BBJJIJJJJJJBDDDDFCFFFFAJJJJFFFDB...",".....BCJJJJJIJJBBDDDDFFFFCFFIIJFFFFFF...","....DFFFBJJJJJBIBDDBFFFFFFBAIIFFFFFFFB..","....FFFFFBJJJIBIBDBJFJKJJFFBIIBFFFFFB...","...CADFFDDBJIIIIIDBJJJJJJIFBBBDFFFFFC...","....DDDDDDDBBIIIIBJJJJJIJJBBBDDFFFFCCB..","....DDDDDDDB.IBIIBJJJIJJJJB..DDDBCFCCB..","...BDDDDBBD......JIJIIJJJAB..BDBBBBCCC..","..BDDDDDBB.......GJJJJJIJB......BBBCCC..","DJBJBADDA.......BJJJJJJJBBB.....DBDBCCB.","JJJJJJBD.......BJABJBBJJB.....BJAJBJBDB.","JBJDJBBA.......JBJBJBJBJ......DCBBABBB..","...............B.B.BD..................."],
     r2: ["..................D.....................","......DB..JDJJDBJJKJJJ..................",".....GJJDHJJJBBJJJJJIBB.................",".....JBJFIFJDFFFJJJJJJJD................",".....BJJFFFFFCCFBJJJJIDDDD..............","....BJJFBGDFFBBFBJJJIDDDDD..............","...BGGJIABBDDDCFJJJJJJJDDDDBB...........","...BBAJJJKDDDDBBJJJJJAADDDDFJII.........","...DJHDBIHDDDDDBBJJIJBDDCCFFFJJII.......","....BGBBBJJDDDDDBBJJIJBDDFFFFJJJJG......",".....KAEEBJCFFDAJJJJJIBDDDBFFFJJJB......","......AEEHJFFCBBJJJJJBDDDDDFFJFJJJJ.....","......CEEHJJFFFJJJJIJBDDDDBJIFJJJIJD....","......BEEIJJJJJJJJJJBDDFDDAJJJJJJJDD....",".....KEEBJJJJJJJJJJDBDFFFCAJJJJIJJDDD...","....IBBJJJIIIJJJJJBBDFFFFFFJJJJIJDDDD...",".....DJJIHJHJIJJJBDDDFFCFCFBJJIJBDDDA...",".....BBJJIJJJJJJBDDDDFCFFFFAJJJJFFFDB...",".....BCJJJJJIJJBBDDDDFFFFCFFIIJFFFFFF...","....DFFFBJJJJJBIBDDBFFFFFFBAIIFFFFFFFB..","....FFFFFBJJJIBIBDBJFJKJJFFBIIBFFFFFB...","...CADFFDDBJIIIIIDBJJJJJJIFBBBDFFFFFC...","....DDDDDDDBBIIIIBJJJJJIJJBBBDDFFFFCCB..","....DDDDDDDB.IBIIBJJJIJJJJB..DDDBCFCCB..","...BDDDDBBD......JIJIIJJJAB..BDBBBBCCC..","..BDDDDDBB.......GJJJJJIJB......BBBCCC..","DJBJBADDA.......BJJJJJJJBBB.....DBDBCCB.","JJJJJJBD.......BJABJBBJJB.....BJAJBJBDB.","JBJDJBBA.......JBJBJBJBJ......DCBBABBB..","...............B.B.BD..................."] } }
 }/*<MON_ANIM*/;
+// v1.2.7: サキュバスの動き（倒した姿の読書も動く）。pc-tools/monster-art/succubus/anim.py で作った
+MON_ANIM.succubus = { seq: [["n", 1200], ["t1", 300], ["n", 300], ["t2", 300], ["n", 900], ["blink", 120], ["n", 1500], ["t1", 300], ["n", 300], ["t2", 300], ["n", 600], ["w1", 80], ["w2", 90], ["w1", 80], ["n", 1200], ["wink", 450], ["n", 1400], ["t1", 300], ["n", 300], ["t2", 300], ["n", 800]], frames: {"t1": [".....................AA....AA...........", "....................ADA.....ADAA........", "...................ADA..AAA..ADBA.......", "...................ABAANLLNNAADDA.......", "..............AAA..ABBLLNGGLLABBA.......", "...........AAADHA..AABLLGKKGLLAA..AA....", ".........AADDDAA....ALNGJKKKGLLA..ADAA..", ".......AADDBBAA....ALNLJKKKKKLLA..ABDDA.", "......ADBAEEEBA...ALNLGBKKAAAABAAAACBDDA", ".....ADAEEEEADAA..ALGAAAJKPEKAKJADEECBDA", "....ADAEEECAEEDDAA.ALGPEJKKMKAGLAAEEBEBA", "...ADAEEECABEIEEDDAALGJKKKEIKALLAAEEAEEA", "..ADAAAAEEABEEEECCALLGAAAKKJAGLLAEEBAEEA", "..AA....AEABEEECECALAADBAAKJKGLLAEEABEEA", "........AAABEAAAEEALLDBAAJKJKKLLLAABEAAA", "..........AAA..AALLADAKKJKKKMKAGLA.ABEA.", "...AAA......AAAALLADAKMKKFKKKMKALA..AA..", "..AEII.AA..ADDDAAGADAKKKKJKKKMKAGLA.....", ".AEIEA..A.ADDDDDAABAAAAKJKKAAAKAGLA.....", "..AEA...A.ADDHDDDAAADDBAEIADBAKAGLA.....", "..AA...A.ADDHDABDDAKAABAEEABBADAGLA.....", "......A..ADHDABDBAKJADDBAABBAADBALLA....", ".....A..ADDHDABBAKKJJADBABAJJADDAGLA....", ".....A..ADHDAAAAAJJFFABAAAKKJAADBALA....", "......AADHDABDHHDDDAAAAAJMKKJAGADBA.....", ".....AAADHDABDDDHHDDAAKKKJKKJAGADBAA....", "...AADBADDBAAABBDDDDDAKKKKKJAAAAADDHAA..", ".AADDBAADDBAA.AABBDDAKKKKKJAA....AABBDAA", "ADDBAAADDAAA....AAAAKKKKJJAA.......AAAAA", "AAA.A.AAA..A........AAAAAAA............."], "t2": [".....................AA....AA...........", "....................ADA.....ADAA........", "...................ADA..AAA..ADBA.......", "...................ABAANLLNNAADDA.......", "..............AAA..ABBLLNGGLLABBA.......", "...........AAADHA..AABLLGKKGLLAA..AA....", ".........AADDDAA....ALNGJKKKGLLA..ADAA..", ".......AADDBBAA....ALNLJKKKKKLLA..ABDDA.", "......ADBAEEEBA...ALNLGBKKAAAABAAAACBDDA", ".....ADAEEEEADAA..ALGAAAJKPEKAKJADEECBDA", "....ADAEEECAEEDDAA.ALGPEJKKMKAGLAAEEBEBA", "...ADAEEECABEIEEDDAALGJKKKEIKALLAAEEAEEA", "..ADAAAAEEABEEEECCALLGAAAKKJAGLLAEEBAEEA", "..AA....AEABEEECECALAADBAAKJKGLLAEEABEEA", "........AAABEAAAEEALLDBAAJKJKKLLLAABEAAA", "....AAA...AAA..AALLADAKKJKKKMKAGLA.ABEA.", "...AEII.....AAAALLADAKMKKFKKKMKALA..AA..", "..AEIEAAA..ADDDAAGADAKKKKJKKKMKAGLA.....", "...AEA..A.ADDDDDAABAAAAKJKKAAAKAGLA.....", "...AA...A.ADDHDDDAAADDBAEIADBAKAGLA.....", ".......A.ADDHDABDDAKAABAEEABBADAGLA.....", "......A..ADHDABDBAKJADDBAABBAADBALLA....", ".....A..ADDHDABBAKKJJADBABAJJADDAGLA....", ".....A..ADHDAAAAAJJFFABAAAKKJAADBALA....", "......AADHDABDHHDDDAAAAAJMKKJAGADBA.....", ".....AAADHDABDDDHHDDAAKKKJKKJAGADBAA....", "...AADBADDBAAABBDDDDDAKKKKKJAAAAADDHAA..", ".AADDBAADDBAA.AABBDDAKKKKKJAA....AABBDAA", "ADDBAAADDAAA....AAAAKKKKJJAA.......AAAAA", "AAA.A.AAA..A........AAAAAAA............."], "w1": [".....................AA....AA...........", "....................ADA.....ADAA........", "...................ADA..AAA..ADBA.......", "...................ABAANLLNNAADDA.......", "...................ABBLLNGGLLABBA.......", "..............AAA..AABLLGKKGLLAA........", "...........AAADHA...ALNGJKKKGLLA..AA....", ".........AADDDAA...ALNLJKKKKKLLA..ADAA..", ".......AADDBBAA...ALNLGBKKAAAABAA.ABDDA.", "......ADBAEEEBA...ALGAAAJKPEKAKJAAACBDDA", ".....ADAEEEEADAA...ALGPEJKKMKAGLADEECBDA", "....ADAEEECAEEDDAAAALGJKKKEIKALLAAEEBEBA", "...ADAEEECABEIEEDDALLGAAAKKJAGLLAAEEAEEA", "..ADAAAAEEABEEEECCALAADBAAKJKGLLAEEBAEEA", "..AA....AEABEEECECALLDBAAJKJKKLLLEEABEEA", "........AAABEAAAELLADAKKJKKKMKAGLAABEAAA", "....AAA...AAAAAALLADAKMKKFKKKMKALA.ABEA.", "...AEIIAA..ADDDAAGADAKKKKJKKKMKAGLA.AA..", "..AEIEA.A.ADDDDDAABAAAAKJKKAAAKAGLA.....", "...AEA..A.ADDHDDDAAADDBAEIADBAKAGLA.....", "...AA..A.ADDHDABDDAKAABAEEABBADAGLA.....", "......A..ADHDABDBAKJADDBAABBAADBALLA....", ".....A..ADDHDABBAKKJJADBABAJJADDAGLA....", ".....A..ADHDAAAAAJJFFABAAAKKJAADBALA....", "......AADHDABDHHDDDAAAAAJMKKJAGADBA.....", ".....AAADHDABDDDHHDDAAKKKJKKJAGADBAA....", "...AADBADDBAAABBDDDDDAKKKKKJAAAAADDHAA..", ".AADDBAADDBAA.AABBDDAKKKKKJAA....AABBDAA", "ADDBAAADDAAA....AAAAKKKKJJAA.......AAAAA", "AAA.A.AAA..A........AAAAAAA............."], "w2": [".....................AA....AA...........", "....................ADA.....ADAA........", "...................ADA..AAA..ADBA.......", "...................ABAANLLNNAADDA.......", "...................ABBLLNGGLLABBA.......", "...................AABLLGKKGLLAA........", "..............AAA...ALNGJKKKGLLA........", "...........AAADHA..ALNLJKKKKKLLA..AA....", ".........AADDDAA..ALNLGBKKAAAABAA.ADAA..", ".......AADDBBAA...ALGAAAJKPEKAKJA.ABDDA.", "......ADBAEEEBA....ALGPEJKKMKAGLAAACBDDA", ".....ADAEEEEADAA..AALGJKKKEIKALLADEECBDA", "....ADAEEECAEEDDAAALLGAAAKKJAGLLAAEEBEBA", "...ADAEEECABEIEEDDALAADBAAKJKGLLAAEEAEEA", "..ADAAAAEEABEEEECCALLDBAAJKJKKLLLEEBAEEA", "..AA....AEABEEECELLADAKKJKKKMKAGLEEABEEA", "....AAA.AAABAAAALLADAKMKKFKKKMKALAABEAAA", "...AEIIAA.AADDDAAGADAKKKKJKKKMKAGLAABEA.", "..AEIEA.A.ADDDDDAABAAAAKJKKAAAKAGLA.AA..", "...AEA..A.ADDHDDDAAADDBAEIADBAKAGLA.....", "...AA..A.ADDHDABDDAKAABAEEABBADAGLA.....", "......A..ADHDABDBAKJADDBAABBAADBALLA....", ".....A..ADDHDABBAKKJJADBABAJJADDAGLA....", ".....A..ADHDAAAAAJJFFABAAAKKJAADBALA....", "......AADHDABDHHDDDAAAAAJMKKJAGADBA.....", ".....AAADHDABDDDHHDDAAKKKJKKJAGADBAA....", "...AADBADDBAAABBDDDDDAKKKKKJAAAAADDHAA..", ".AADDBAADDBAA.AABBDDAKKKKKJAA....AABBDAA", "ADDBAAADDAAA....AAAAKKKKJJAA.......AAAAA", "AAA.A.AAA..A........AAAAAAA............."], "wink": [".....................AA....AA...........", "....................ADA.....ADAA........", "...................ADA..AAA..ADBA.......", "...................ABAANLLNNAADDA.......", "..............AAA..ABBLLNGGLLABBA.......", "...........AAADHA..AABLLGKKGLLAA..AA....", ".........AADDDAA....ALNGJKKKGLLA..ADAA..", ".......AADDBBAA....ALNLJKKKKKLLA..ABDDA.", "......ADBAEEEBA...ALNLGBKKKKAABAAAACBDDA", ".....ADAEEEEADAA..ALGAAAJKAAKAKJADEECBDA", "....ADAEEECAEEDDAA.ALGPEJKKMKAGLAAEEBEBA", "...ADAEEECABEIEEDDAALGJKKKEIKALLAAEEAEEA", "..ADAAAAEEABEEEECCALLGAAAKKJAGLLAEEBAEEA", "..AA....AEABEEECECALAADBAAKJKGLLAEEABEEA", "........AAABEAAAEEALLDBAAJKJKKLLLAABEAAA", "..........AAA..AALLADAKKJKKKMKAGLA.ABEA.", "....AAA.....AAAALLADAKMKKFKKKMKALA..AA..", "...AEIIAA..ADDDAAGADAKKKKJKKKMKAGLA.....", "..AEIEA.A.ADDDDDAABAAAAKJKKAAAKAGLA.....", "...AEA..A.ADDHDDDAAADDBAEIADBAKAGLA.....", "...AA..A.ADDHDABDDAKAABAEEABBADAGLA.....", "......A..ADHDABDBAKJADDBAABBAADBALLA....", ".....A..ADDHDABBAKKJJADBABAJJADDAGLA....", ".....A..ADHDAAAAAJJFFABAAAKKJAADBALA....", "......AADHDABDHHDDDAAAAAJMKKJAGADBA.....", ".....AAADHDABDDDHHDDAAKKKJKKJAGADBAA....", "...AADBADDBAAABBDDDDDAKKKKKJAAAAADDHAA..", ".AADDBAADDBAA.AABBDDAKKKKKJAA....AABBDAA", "ADDBAAADDAAA....AAAAKKKKJJAA.......AAAAA", "AAA.A.AAA..A........AAAAAAA............."], "blink": [".....................AA....AA...........", "....................ADA.....ADAA........", "...................ADA..AAA..ADBA.......", "...................ABAANLLNNAADDA.......", "..............AAA..ABBLLNGGLLABBA.......", "...........AAADHA..AABLLGKKGLLAA..AA....", ".........AADDDAA....ALNGJKKKGLLA..ADAA..", ".......AADDBBAA....ALNLJKKKKKLLA..ABDDA.", "......ADBAEEEBA...ALNLGBKKKKAABAAAACBDDA", ".....ADAEEEEADAA..ALGAKKJKAAKAKJADEECBDA", "....ADAEEECAEEDDAA.ALGAAJKKMKAGLAAEEBEBA", "...ADAEEECABEIEEDDAALGJKKKEIKALLAAEEAEEA", "..ADAAAAEEABEEEECCALLGAAAKKJAGLLAEEBAEEA", "..AA....AEABEEECECALAADBAAKJKGLLAEEABEEA", "........AAABEAAAEEALLDBAAJKJKKLLLAABEAAA", "..........AAA..AALLADAKKJKKKMKAGLA.ABEA.", "....AAA.....AAAALLADAKMKKFKKKMKALA..AA..", "...AEIIAA..ADDDAAGADAKKKKJKKKMKAGLA.....", "..AEIEA.A.ADDDDDAABAAAAKJKKAAAKAGLA.....", "...AEA..A.ADDHDDDAAADDBAEIADBAKAGLA.....", "...AA..A.ADDHDABDDAKAABAEEABBADAGLA.....", "......A..ADHDABDBAKJADDBAABBAADBALLA....", ".....A..ADDHDABBAKKJJADBABAJJADDAGLA....", ".....A..ADHDAAAAAJJFFABAAAKKJAADBALA....", "......AADHDABDHHDDDAAAAAJMKKJAGADBA.....", ".....AAADHDABDDDHHDDAAKKKJKKJAGADBAA....", "...AADBADDBAAABBDDDDDAKKKKKJAAAAADDHAA..", ".AADDBAADDBAA.AABBDDAKKKKKJAA....AABBDAA", "ADDBAAADDAAA....AAAAKKKKJJAA.......AAAAA", "AAA.A.AAA..A........AAAAAAA............."]} };
+MON_ANIM.succubus_sleep = { seq: [["n", 900], ["s1", 900], ["s2", 700], ["s3", 700], ["s4", 600], ["n", 900], ["s1", 900], ["s2", 700], ["s3", 700], ["s4", 300], ["tw", 160], ["s4", 400]], frames: {"s1": ["........................................", "........................................", "........................................", "................................LMMML...", "...................................L....", "..................................L.....", "..........................LLLL...L......", "..............AAAAA.........L...LLLLL...", "...........AAAAKKKAAA......L............", "........AAAAKKKKKKGGGAAA..LLLL..........", ".......AMMGFKKGFGGFKGKKFAAA.............", "......AMMGGKKFGGGKKKGFGGGGAA............", ".....AMMMFKFGGGGGKGGFGGGGFFAA...........", "...AAMMMFKKGGGGGGGGFGFGGFFFFAA..........", "..AMMMMMFKGGGGGGGGGGGGKKFKKFFA..........", ".AMMAMMFGGGGGGGGGGGGGFKFKFFKFFA.........", "AMMAMMLFGGGGGGGGGGGFGFKFFFKFFFAA........", "AMMAMMFFGGGGGGGGGGGGFFFKFKFFFGFA........", "ALLMMLFFGGGCCCFFFGFFFGFFKFFFFFCC........", ".ALMMLFGGCCCCCCCFFFFFFFFFFFFCCCCA.......", ".ALMMLFGGCCCCCCCFFFFFFFFFFFFCCCCTTT.....", "..AAMLFCCCCCCCCCCCCCCCCCCCCCCCCA...T....", ".AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA....T...", ".AJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJ....T...", "...AJAA.....................AJHA.....T..", "...AAA......................AAAA....I.I.", "...................................IIIII", "....................................III.", ".....................................I..", "........................................"], "s2": ["........................................", "........................................", "................................LMMML...", "...................................L....", "..................................L.....", "..........................LLLL...L......", "............................L...LLLLL...", "..............AAAAA........L............", "...........AAAAKKKAAA.....LLLL..........", "........AAAAKKKKKKGGGAAA................", ".......AMMGFKKGFGGFKGKKFAAA.............", "......AMMGGKKFGGGKKKGFGGGGAA............", ".....AMMMFKFGGGGGKGGFGGGGFFAA...........", "...AAMMMFKKGGGGGGGGFGFGGFFFFAA..........", "..AMMMMMFKGGGGGGGGGGGGKKFKKFFA..........", ".AMMAMMFGGGGGGGGGGGGGFKFKFFKFFA.........", "AMMAMMLFGGGGGGGGGGGFGFKFFFKFFFAA........", "AMMAMMFFGGGGGGGGGGGGFFFKFKFFFGFA........", "ALLMMLFFGGGCCCFFFGFFFGFFKFFFFFCC........", ".ALMMLFGGCCCCCCCFFFFFFFFFFFFCCCCA.......", ".ALMMLFGGCCCCCCCFFFFFFFFFFFFCCCCTTT.....", "..AAMLFCCCCCCCCCCCCCCCCCCCCCCCCA...T....", ".AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA....T...", ".AJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJ....T...", "...AJAA.....................AJHA.....T..", "...AAA......................AAAA....I.I.", "...................................IIIII", "....................................III.", ".....................................I..", "........................................"], "s3": ["........................................", "................................LMMML...", "...................................L....", "..................................L.....", ".................................L......", "................................LLLLL...", "........................................", "........................................", "..............AAAAA.....................", "...........AAAAKKKAAA...................", "........AAAAKKKKKKGGGAAA................", ".......AMMGFKKGFGGFKGKKFAAA.............", "......AMMGGKKFGGGKKKGFGGGGAA............", ".....AMMMFKFGGGGGKGGFGGGGFFAA...........", "...AAMMMFKKGGGGGGGGFGFGGFFFFAA..........", "..AMMMMMFKGGGGGGGGGGGGKKFKKFFA..........", ".AMMAMMFGGGGGGGGGGGGGFKFKFFKFFA.........", "AMMAMMLFGGGGGGGGGGGFGFKFFFKFFFAA........", "AMMAMMFFGGGGGGGGGGGGFFFKFKFFFGFA........", "ALLMMLFFGGGCCCFFFGFFFGFFKFFFFFCCA.......", ".ALMMLFGGCCCCCCCFFFFFFFFFFFFCCCCTTT.....", "..AAMLFCCCCCCCCCCCCCCCCCCCCCCCCA...T....", ".AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA....T...", ".AJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJ....T...", "...AJAA.....................AJHA.....T..", "...AAA......................AAAA....I.I.", "...................................IIIII", "....................................III.", ".....................................I..", "........................................"], "s4": ["........................................", "........................................", "........................................", "........................................", "........................................", "........................................", "........................................", "........................................", "..............AAAAA.....................", "...........AAAAKKKAAA...................", "........AAAAKKKKKKGGGAAA................", ".......AMMGFKKGFGGFKGKKFAAA.............", "......AMMGGKKFGGGKKKGFGGGGAA............", ".....AMMMFKFGGGGGKGGFGGGGFFAA...........", "...AAMMMFKKGGGGGGGGFGFGGFFFFAA..........", "..AMMMMMFKGGGGGGGGGGGGKKFKKFFA..........", ".AMMAMMFGGGGGGGGGGGGGFKFKFFKFFA.........", "AMMAMMLFGGGGGGGGGGGFGFKFFFKFFFAA........", "AMMAMMFFGGGGGGGGGGGGFFFKFKFFFGFA........", "ALLMMLFFGGGCCCFFFGFFFGFFKFFFFFCCA.......", ".ALMMLFGGCCCCCCCFFFFFFFFFFFFCCCCTTT.....", "..AAMLFCCCCCCCCCCCCCCCCCCCCCCCCA...T....", ".AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA....T...", ".AJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJ....T...", "...AJAA.....................AJHA.....T..", "...AAA......................AAAA....I.I.", "...................................IIIII", "....................................III.", ".....................................I..", "........................................"], "tw": ["........................................", "........................................", "........................................", "........................................", "........................................", "........................................", "........................................", "........................................", "..............AAAAA.....................", "...........AAAAKKKAAA...................", "........AAAAKKKKKKGGGAAA................", ".......AMMGFKKGFGGFKGKKFAAA.............", "......AMMGGKKFGGGKKKGFGGGGAA............", ".....AMMMFKFGGGGGKGGFGGGGFFAA...........", "...AAMMMFKKGGGGGGGGFGFGGFFFFAA..........", "..AMMMMMFKGGGGGGGGGGGGKKFKKFFA..........", ".AMMAMMFGGGGGGGGGGGGGFKFKFFKFFA.........", "AMMAMMLFGGGGGGGGGGGFGFKFFFKFFFAA........", "AMMAMMFFGGGGGGGGGGGGFFFKFKFFFGFA........", "ALLMMLFFGGGCCCFFFGFFFGFFKFFFFFCCA.......", ".ALMMLFGGCCCCCCCFFFFFFFFFFFFCCCCTTT.....", "..AAMLFCCCCCCCCCCCCCCCCCCCCCCCCA...T....", ".AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA....T...", ".AJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJ....T.T.", "...AJAA.....................AJHA.....I.I", "...AAA......................AAAA....IIII", ".....................................III", "......................................I.", "........................................", "........................................"]} };
+MON_ANIM.succubus_dead = { seq: [["n", 1400], ["eye", 500], ["n", 500], ["eye", 500], ["n", 900], ["nod", 260], ["n", 1300], ["g2", 70], ["g1", 140], ["g2", 70], ["n", 1500], ["eye", 500], ["n", 500], ["eye", 500], ["n", 700], ["nod", 260], ["n", 260], ["nod", 260], ["n", 1300]], frames: {"g2": ["..............AAA.....AAAA..............", ".............AFHA......AFFA.............", "............AHFA..AAAA..AFBA............", "...........AFBAVAATTPPAAVABFA...........", "...........AFBAATPPPPPPTAABFA...........", "...........ABBBPTTPPPIITPPBBA...........", "............AAPTTPPIIIIPPPAA............", "............APTPPIPPPIMIPPPA............", "...........APTTIPTPPIMQMIITPA...........", "...........APPPTPPPIMRQQQMIPAAAAA.......", "...........APTTPPPIMQQQBAAMIPAQQMA......", ".....AA...APTPPIPIMQQQBAQQQPQMMAVAA.....", "...AAFA...APPIPIIBQQQQQQQQTBMAIAVAFAA...", "..AFBBA..APPIPIMQQBBQAAAATUTAPPAVABBFA..", ".AFGJBA..APIIAAAAAAQAGDUUATAIPPAVABJGFA.", ".ABGGAFAAAPPPAUUDGAAAQQQQAMPIPAAAFAGGBA.", "AFGJGGBAPPIIPARQQMAQAAAAAAIPPIPPABGGJGFA", "AGGGDBATPPAPPIAAAAAMQQQMJQAIPAPPTABDGGGA", "AGGGBAPPAAAAPPIMMJMQQDQQQQAIPAAAPPABGGGA", "AABBGAAAKSSAAPPAQQQQQJQQQMAPASSKAAAGBBAA", "...AAPASSKSKSSAAAAMQQQQMAASSKSKSSAPAA...", "...APPANLECSSKSSSAAAAMAASSKSSCELNAPPA...", "...APPALCCCECSSKSSAAAASSKSSCECCCLAPPA...", "..APAAACCCCCEEEESSSSSSSSEEEECCCCCAAAPA..", "..APAFFFACCCCCCEEEEEEEEECJJCJJCAFFFAPA..", "..AIAFAAACCCCCCCEALNNLAEJJJJJJJAAAFAIA..", "..APAFFFAACCCCCCEAECCEAECJJJJJCAFFFAPA..", "..APPAFFAACCCCCCCAECCEACCCJJJCCAFFAPPA..", ".ATPABAFALLCCCCCCALNNLACCCCJCCLAFABAPTA.", "..AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.."], "g1": ["..............AAA.....AAAA..............", ".............AFHA......AFFA.............", "............AHFA..AAAA..AFBA............", "...........AFBAVAATTPPAAVABFA...........", "...........AFBAATPPPPPPTAABFA...........", "...........ABBBPTTPPPIITPPBBA...........", "............AAPTTPPIIIIPPPAA............", "............APTPPIPPPIMIPPPA............", "...........APTTIPTPPIMQMIITPA...........", "...........APPPTPPPIMRQQQMIPAAAAA.......", "...........APTTPPPIMQQQBAAMIPAQQMA......", ".....AA...APTPPIPIMQQQBAQQQPQMMAVAA.....", "...AAFA...APPIPIIBQQQQQQQQUBMAIAVAFAA...", "..AFBBA..APPIPIMQQBBQAAAAUUUAPPAVABBFA..", ".AFGJBA..APIIAAAAAAQAGDUUAUAIPPAVABJGFA.", ".ABGGAFAAAPPPAUUDGAAAQQQQAMPIPAAAFAGGBA.", "AFGJGGBAPPIIPARQQMAQAAAAAAIPPIPPABGGJGFA", "AGGGDBATPPAPPIAAAAAMQQQMJQAIPAPPTABDGGGA", "AGGGBAPPAAAAPPIMMJMQQDQQQQAIPAAAPPABGGGA", "AABBGAAAKSSAAPPAQQQQQJQQQMAPASSKAAAGBBAA", "...AAPASSKSKSSAAAAMQQQQMAASSKSKSSAPAA...", "...APPANLECSSKSSSAAAAMAASSKSSCELNAPPA...", "...APPALCCCECSSKSSAAAASSKSSCECCCLAPPA...", "..APAAACCCCCEEEESSSSSSSSEEEECCCCCAAAPA..", "..APAFFFACCCCCCEEEEEEEEECJJCJJCAFFFAPA..", "..AIAFAAACCCCCCCEALNNLAEJJJJJJJAAAFAIA..", "..APAFFFAACCCCCCEAECCEAECJJJJJCAFFFAPA..", "..APPAFFAACCCCCCCAECCEACCCJJJCCAFFAPPA..", ".ATPABAFALLCCCCCCALNNLACCCCJCCLAFABAPTA.", "..AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.."], "eye": ["..............AAA.....AAAA..............", ".............AFHA......AFFA.............", "............AHFA..AAAA..AFBA............", "...........AFBAVAATTPPAAVABFA...........", "...........AFBAATPPPPPPTAABFA...........", "...........ABBBPTTPPPIITPPBBA...........", "............AAPTTPPIIIIPPPAA............", "............APTPPIPPPIMIPPPA............", "...........APTTIPTPPIMQMIITPA...........", "...........APPPTPPPIMRQQQMIPAAAAA.......", "...........APTTPPPIMQQQBAAMIPAQQMA......", ".....AA...APTPPIPIMQQQBAQQQPQMMAVAA.....", "...AAFA...APPIPIIBQQQQQQQQTBMAIAVAFAA...", "..AFBBA..APPIPIMQQBBQAAAATUTAPPAVABBFA..", ".AFGJBA..APIIAAAAAAQADGUUATAIPPAVABJGFA.", ".ABGGAFAAAPPPAUUGDAAAQQQQAMPIPAAAFAGGBA.", "AFGJGGBAPPIIPARQQMAQAAAAAAIPPIPPABGGJGFA", "AGGGDBATPPAPPIAAAAAMQQQMJQAIPAPPTABDGGGA", "AGGGBAPPAAAAPPIMMJMQQDQQQQAIPAAAPPABGGGA", "AABBGAAAKSSAAPPAQQQQQJQQQMAPASSKAAAGBBAA", "...AAPASSKSKSSAAAAMQQQQMAASSKSKSSAPAA...", "...APPANLECSSKSSSAAAAMAASSKSSCELNAPPA...", "...APPALCCCECSSKSSAAAASSKSSCECCCLAPPA...", "..APAAACCCCCEEEESSSSSSSSEEEECCCCCAAAPA..", "..APAFFFACCCCCCEEEEEEEEECJJCJJCAFFFAPA..", "..AIAFAAACCCCCCCEALNNLAEJJJJJJJAAAFAIA..", "..APAFFFAACCCCCCEAECCEAECJJJJJCAFFFAPA..", "..APPAFFAACCCCCCCAECCEACCCJJJCCAFFAPPA..", ".ATPABAFALLCCCCCCALNNLACCCCJCCLAFABAPTA.", "..AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.."], "nod": ["........................................", "..............AAA.....AAAA..............", ".............AFHA......AFFA.............", "............AHFA..AAAA..AFBA............", "...........AFBAVAATTPPAAVABFA...........", "...........AFBAATPPPPPPTAABFA...........", "...........ABBBPTTPPPIITPPBBA...........", "............AAPTTPPIIIIPPPAA............", "............APTPPIPPPIMIPPPA............", "...........APTTIPTPPIMQMIITPA...........", "...........APPPTPPPIMRQQQMIPAAAAA.......", "...........APTTPPPIMQQQBAAMIPAQQMA......", "...A.AA...APTPPIPIMQQQBAQQQPQMMAVAA.A...", "..AFAFA...APPIPIIBQQQQQQQQTBMAIAVAFAFA..", ".AFGBBA..APPIPIMQQBBQAAAATUTAPPAVABBGFA.", ".ABGJBA..APIIAAAAAAQAGDUUATAIPPAVABJGBA.", "AFGJGAFAAAPPPAUUDGAAAQQQQAMPIPAAAFAGJGFA", "AGGGGGBAPPIIPARQQMAQAAAAAAIPPIPPABGGGGGA", "AGGGDBATPPAPPIAAAAAMQQQMJQAIPAPPTABDGGGA", "AABBGAAAKSSAAPPAQQQQQJQQQMAPASSKAAAGBBAA", "...AAPASSKSKSSAAAAMQQQQMAASSKSKSSAPAA...", "...APPANLECSSKSSSAAAAMAASSKSSCELNAPPA...", "...APPALCCCECSSKSSAAAASSKSSCECCCLAPPA...", "..APAAACCCCCEEEESSSSSSSSEEEECCCCCAAAPA..", "..APAFFFACCCCCCEEEEEEEEECJJCJJCAFFFAPA..", "..AIAFAAACCCCCCCEALNNLAEJJJJJJJAAAFAIA..", "..APAFFFAACCCCCCEAECCEAECJJJJJCAFFFAPA..", "..APPAFFAACCCCCCCAECCEACCCJJJCCAFFAPPA..", ".ATPABAFALLCCCCCCALNNLACCCCJCCLAFABAPTA.", "..AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.."]} };
 for (const a of Object.values(MON_ANIM)) a.len = a.seq.reduce((n, f) => n + f[1], 0);
 // いま出すコマの名前。動かさないとき（商店の見本・「動きを減らす」設定）は 'n'
 function monFrame(id, t, still) {
   const a = MON_ANIM[id]; if (!a || still || reduceMotion) return 'n';
   let k = (t || 0) % a.len; for (const [name, ms] of a.seq) { if (k < ms) return name; k -= ms; } return 'n';
 }
+// v1.2.7: 絵の名前。サキュバスは棲みつきポイントが足りないとふて寝の絵。倒した姿は id + '_dead'（動きがあるのはサキュバスの読書だけ）
+function monKey(id, dead) { if (dead) return id + '_dead'; if (id === 'succubus' && !sucAwake()) return 'succubus_sleep'; return id; }
 function drawMonster(ctx, W, H, { id, t, hit, dead, still }) {
   ctx.clearRect(0, 0, W, H);
-  const key = dead ? id + '_dead' : id, f = dead ? 'n' : monFrame(id, t, still);
-  const g = f === 'n' ? MON_ART[key] : MON_ANIM[id].frames[f], pal = MON_PAL[key]; if (!g) return;
+  const key = monKey(id, dead), f = monFrame(key, t, still);
+  const g = f === 'n' ? MON_ART[key] : MON_ANIM[key].frames[f], pal = MON_PAL[key]; if (!g) return;
   const cols = g[0].length, rows = g.length;
   const cell = Math.max(1, Math.floor(Math.min(W / cols, H / rows)));
   const ox = Math.round((W - cols * cell) / 2 + (hit ? Math.sin(t / 18) * cell * 0.6 : 0)), oy = H - rows * cell;
@@ -720,7 +735,7 @@ class SlimeView {
   // 念のため、同じ絵のままでも1秒に1回は描き直す（端末が画面の絵を捨てたときに戻るように）。
   picture(t) {
     if (!isMonster(this.color) || t < this.hitUntil || (this.dead && this.color === 'mikeguma')) return null;
-    const cv = this.cv; return [this.color, this.dead, this.dead ? '' : monFrame(this.color, t, this.still), cv.clientWidth, cv.clientHeight, window.devicePixelRatio, Math.floor(t / 1000)].join('|');
+    const cv = this.cv, key = monKey(this.color, this.dead); return [key, monFrame(key, t, this.still), cv.clientWidth, cv.clientHeight, window.devicePixelRatio, Math.floor(t / 1000)].join('|');
   }
   loop(t) {
     if (!this.cv.isConnected) return;
@@ -733,6 +748,82 @@ const mini = new SlimeView($('#miniSlime')), big = new SlimeView($('#bigSlime'))
 
 /* ---------- header / battle ---------- */
 const P = () => S.progress;
+/* ---------- v1.2.7 隠しモンスター「夢魔・サキュバス」（鱗雲さんの案。claude.ai のメモ「蛇喰鷲書房_隠しモンスター_サキュバス」） ----------
+   隠し要素なので README・設定の「使い方」には書かない。
+   ・棲みつきポイント：自分で打った言葉だけを数える（取り込み・よそからの貼り付け・検索と置き換えは数えない。書房の中で切り取った・コピーした文を貼るのは数える）。
+     はっきりした言葉は1点、ふつうの小説にも出る言葉は0.2点（1作品で30点まで）、決まった言い回し（舌打ちなど）は先に取り除く。
+     ルビは1語として、親文字とふりがなの点の高い方を1回だけ。カタカナとひらがなは同じものとして数える。
+   ・字数やレベルと違い、消すと減る（打つたびにその章の点を前と後で比べて、増えた分を足し、減った分を引く。章ごとに0より下にならない）。
+   ・記録は progress.suc {"作品/章": [はっきりした言葉の数, ふつうの言葉の数, 時刻]}。同期は章ごとに新しい方。今ある章の分だけ数えるので、
+     章を消せば減り、戻せば戻る。章・作品の名前を変えたら記録も移す。
+   ・どれか1作品で150点になると、次に「今日の討伐対象」を決めるときに突然あらわれて持ち物に加わる（progress.sucArr {day, seen}）。初めてのときだけお知らせ。
+   ・あらわれたあとは持ち物から消えない。どの作品も150点を下回ると、ふて寝の絵になる（お知らせはしない。商店のカードの説明も変わる）。
+   ・言葉の一覧は公開のリポジトリでそのまま読めないよう、かき混ぜて入れてある（中身は pc-tools/monster-art/succubus/ の README に書いた場所）。 */
+const SUC_ID = 'succubus', SUC_NEED = 150, SUC_LIGHT = 0.2, SUC_LIGHT_CAP = 30;
+const SUC_DESC = '近頃、書房の周辺に棲みついた夢魔。\n人の欲を糧とし、夜な夜な物書きの枕元に現れる。\nどうやら、この書房にはよほど良質な餌があるらしい。';
+const SUC_W = (() => { try { const b = atob('E0cKS1EuS5PYwI7h10dOS4/M2p7H5UpFSoHb2oPJw1VNUYHw2I3u50lZS574w47J0EdOS4Ls2ZL19EpFSoz72YL2wVVNUY7pz4D7wUlZS5DG647g6EdOS4zS8Z7i20pFSoPjzI/N8VVNUYzT6IzCxElZS5D1xI7J0UdOS4zo15PZy0pFSo3+9Y7W01VNUYDr4YPB+0lZS5/j+oDl5kdOS4P34J/rzkpFSo3o2IP/xlVNUY/O8I3B60lZS5DG643970dOS47f85/j+kpFSoPVwo3V0VVNUY7p+oDe3ElZS5Hl6I7f2kdOS43CwpHRx0pFSoLQ143D21VNUY3Z7ILQ10lZS5LN/43K2EdOS43CwpTj+kpFSoPVwoLoyFVNUY7q7YHY4klZS5Tg+Yvoy4bj2Ij07VVNUYvrx4bhw4j24ZTi2Yvr0UdOS4j285Ti+Ivr0UdOS4j23ZTj0ovrxobh40lZS5Tg0ovr+4bj1ElZS5TgzYvr+4bj+klZS5Tg0ovr+4bj+klZS5Tg+YvoyYbg+oj01FVNUYHE/ILc7ElZS5PZ84/gwUdOS4j3zZTi8ovqyobh7UlZS5Tg+Yvo1obg+oj0+lVNUYDvy0dOS47Q2p74w0pFSo3+9Yzc3VVNUYDr4YDB00lZS5LW24zQ20dOS4j30pTi8Ivrx4bg0ElZS5Ti5ovrz4bhwEkoRVUNUVIySoD27klZS5/p/0pFSoDy+Y30xlVNUYDr5EdOS4LT/5DM+EpFSozs/4LfwVVNUY3Nwo3n1klZS5Ln9oDs10dOS476ypTg1ovo+UdOS476ypPa64vo+UdOS437zJLxyEpFSoPm8o3nwlVNUY/98ID78oj01lVNUY3/8EdOS4z0wpDk1EpFSoL01UlZS5/02kpFSo3q+UlZS5He0kpFSoLX34LV61VNUY7l14DnzElZS5D4zo7W6UdOS47E0JDK+EpFSo3o2I7J6FVNUY/C10dOS4788pD6x0o0REcaS1EuS5/p/47g+4bjyElZS5/p/4HV+0dOS4/P5ZH/6YDh5EdOS47J6J/p/0pFSo3q5Y39z1VNUYDh5IDn4Y/N4JLOy0pFSoD27oj3+5L46EpFSoPdyIj35Z/A0EpFSozRzIP35VVNUYDr5IDN+0lZS5LQwoDr5EdOS47p2Z/j/0pFSoHY043F/pTg3Y/c3ozC60lZS5DUxYHJ6oP+9klZS57m0Ivr4oLJ1klZS57m0I/C10dOS4z8wJLYwYvo/4LJ1klZS5DKzI/C0UdOS4Pw0JTg2IzR6ILrwElZS5/iy4vow4Ha6Yz8wFVNUYvq/Ybgzoj2wJTiz4vqwkdOS47j8ZHg3EpFSoP214PgwFVNUY7l14DnzI3Y5VU8Dg=='), k = 'hebikuiwashi', u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i) ^ k.charCodeAt(i % k.length); return JSON.parse(new TextDecoder().decode(u)); } catch (e) { return { h: [], l: [], x: [] }; } })();
+const kanaH = t => String(t).replace(/[\u30a1-\u30f6]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60));
+const sucRe = list => list.length ? new RegExp(list.map(kanaH).sort((a, b) => b.length - a.length).map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'g') : null;
+const SUC_H = sucRe(SUC_W.h), SUC_L = sucRe(SUC_W.l), SUC_X = sucRe(SUC_W.x);
+function sucRaw(t) { t = kanaH(t); if (SUC_X) t = t.replace(SUC_X, '\u0000'); const n = re => re ? (t.match(re) || []).length : 0; return [n(SUC_H), n(SUC_L)]; }
+const sucVal = c => c[0] + c[1] * SUC_LIGHT;
+// 文章の [はっきりした言葉の数, ふつうの言葉の数]。ルビは1語（親文字とふりがなの高い方）
+function sucScore(text) {
+  let h = 0, l = 0;
+  const rest = String(text || '').replace(rubyRe(), (...a) => { const [b, r] = rubyParts(a); const cb = sucRaw(b), cr = sucRaw(r), c = sucVal(cb) >= sucVal(cr) ? cb : cr; h += c[0]; l += c[1]; return '\u0000'; });
+  const c = sucRaw(rest); return [h + c[0], l + c[1]];
+}
+const sucKey = (wid, cid) => wid + '/' + cid;
+function sucAdd(wid, cid, dh, dl) {
+  const p = P(); if (!p || !wid || !cid || (!dh && !dl)) return;
+  const k = sucKey(wid, cid), r = (p.suc || {})[k] || [0, 0, 0];
+  p.suc = { ...(p.suc || {}), [k]: [Math.max(0, r[0] + dh), Math.max(0, r[1] + dl), Date.now()] }; saveProgress();
+}
+function sucMove(from, to) {   // 章・作品の名前を変えたとき（from・to は "作品/章" か "作品/"）
+  const p = P(); if (!p || !p.suc || from === to) return; let moved = false; const o = {};
+  for (const [k, r] of Object.entries(p.suc)) { if (k === from || (from.endsWith('/') && k.startsWith(from))) { o[to + k.slice(from.length)] = [r[0], r[1], Date.now()]; o[k] = [0, 0, Date.now()]; moved = true; } else if (!(k in o)) o[k] = r; }
+  if (moved) { p.suc = o; saveProgress(); }
+}
+function sucWorkPts(w) {
+  const p = P(); if (!p || !p.suc || !w) return 0; let h = 0, l = 0;
+  for (const c of [...(w.chapters || []), ...(w.hidden || [])]) { const r = p.suc[sucKey(w.id, c.id)]; if (r) { h += r[0]; l += r[1]; } }
+  return h + Math.min(l * SUC_LIGHT, SUC_LIGHT_CAP);
+}
+const sucMax = () => Math.max(0, ...(S.works || []).map(sucWorkPts));
+const sucAwake = () => !S.worksReady || sucMax() >= SUC_NEED;   // 本棚を読み込む前は起きている扱い
+function sucArrive(p, k) {
+  if (!p || !S.worksReady || p.sucChk === k || p.kills[k] || p.owned.slime.includes(SUC_ID)) return;
+  p.sucChk = k;
+  if (sucMax() >= SUC_NEED) {
+    p.owned.slime = [...p.owned.slime, SUC_ID]; p.sucArr = { day: k, seen: false };
+    p.foeSeen = { ...(p.foeSeen || {}), [SUC_ID]: k };
+    if (p.settings.foeRandom) p.foeOf = { day: k, id: SUC_ID, at: Date.now() };
+    setTimeout(sucNotice, 600);
+  }
+  saveProgress();
+}
+// 初めてあらわれたときのお知らせ（1回だけ。ほかの窓が開いていたら閉じてから）
+function sucNotice() {
+  const p = P(); if (!p || !p.sucArr || p.sucArr.seen || !p.owned.slime.includes(SUC_ID)) return;
+  if (dlg.open) { dlg.addEventListener('close', () => setTimeout(sucNotice, 400), { once: true }); return; }
+  p.sucArr.seen = true; saveProgress(true);
+  openDlg(`<div class="dlg celebrate suc-come"><canvas id="cSl" width="192" height="144" style="width:144px;height:108px;image-rendering:pixelated;margin:0 auto;display:block"></canvas><h3>夢魔・サキュバス</h3><p style="margin:0">あなたの筆に惹かれて、サキュバスがやってきた……</p><p class="muted small suc-desc">${esc(SUC_DESC).replace(/\n/g, '<br>')}</p><div><button class="btn gold" data-close>とじる</button></div></div>`,
+    d => { const v = new SlimeView(d.querySelector('#cSl'), { static: true }); v.color = SUC_ID; v.draw(0); requestAnimationFrame(() => v.draw(0)); });
+}
+function sucDescDlg() {
+  openDlg(`<div class="dlg celebrate suc-come"><canvas id="cSl" width="192" height="144" style="width:144px;height:108px;image-rendering:pixelated;margin:0 auto;display:block"></canvas><h3>夢魔・サキュバス</h3><p class="muted small suc-desc">${esc(SUC_DESC).replace(/\n/g, '<br>')}</p><div><button class="btn" data-close>とじる</button></div></div>`,
+    d => { const v = new SlimeView(d.querySelector('#cSl'), { static: true }); v.color = SUC_ID; v.draw(0); requestAnimationFrame(() => v.draw(0)); });
+}
+// 執筆画面：開いている章の点を覚えておき、打つたびに比べる
+const SUCE = { key: null, c: [0, 0], clip: '' };
+function sucBase() { SUCE.key = loaded.key; SUCE.c = sucScore(edText.value); }
+function sucEdit(counted) {
+  if (!loaded.key || PM.on) return;
+  if (SUCE.key !== loaded.key) { sucBase(); return; }
+  const c = sucScore(edText.value), dh = c[0] - SUCE.c[0], dl = c[1] - SUCE.c[1]; SUCE.c = c;
+  if (counted && (dh || dl)) sucAdd(S.curWork, S.curCh, dh, dl);
+}
+const sucClipNorm = t => String(t || '').replace(/\r/g, '');
 // v1.2.6: 「持っているものから毎日ランダム」の選び方（claude.ai のメモ「蛇喰鷲書房_討伐対象の出方」）
 // 前は hashN('foe'+日付) % 数 で、日付の1の位が1つ進むと順番も1つ進むため、ほぼ順番に回っていた（3体なら3日に1回同じ子）。
 // いまは重み付きのランダム：
@@ -773,6 +864,8 @@ function pickFoe(p, owned, k) {
 // the day's foe: the one chosen in the shop, or (setting) a different owned one each day, fixed for that day
 function foeToday() {
   const p = P(); const k = dayKey();
+  sucArrive(p, k);
+  if (p.sucArr && p.sucArr.day === k && p.owned.slime.includes(SUC_ID)) return SUC_ID;   // v1.2.7: あらわれた日は設定にかかわらずサキュバス
   const owned = FOES.filter(f => p.owned.slime.includes(f.id)).map(f => f.id);
   if (p.settings.foeRandom && owned.length > 1) {
     if (!p.foeStart) p.foeStart = k;
@@ -821,6 +914,7 @@ function renderHP() {
   $('#bigHpNum').textContent = fmt(killed ? 0 : hp); $('#bigGoal').textContent = fmt(goal); $('#bigDmg').textContent = fmt(dmg);
   $('#bigState').textContent = killed ? '討伐済み' : '';
   const foe = foeToday();
+  if (p.sucArr && !p.sucArr.seen) setTimeout(sucNotice, 600);   // v1.2.7
   mini.color = big.color = foe; mini.dead = big.dead = killed;
   $('#slimeName').textContent = killed ? `${foeName(foe)}を倒した` : `${foeName(foe)}があらわれた`;
   $('#battleNote').textContent = killed ? `今日の${isMonster(foe) ? 'モンスター' : 'スライム'}は討伐済みです（+${p.kills[k]}コイン）。${dmg > goal ? '超過 ' + fmt(dmg - goal) + '字。' : ''}また明日。` : '書いた文字数がそのままダメージになります。1日1体、倒すとコインが手に入ります。';
@@ -1002,7 +1096,7 @@ document.addEventListener('click', e => { const g = e.target.closest('[data-go]'
 
 async function refreshWorks(quiet) {
   await syncCountMode();
-  try { S.works = await api.list(); } catch (e) { fileErr(e, '保存先フォルダを読み込めませんでした'); }
+  try { S.works = await api.list(); S.worksReady = true; } catch (e) { fileErr(e, '保存先フォルダを読み込めませんでした'); }
   if (quiet) { S.covDirty = true; return; }   // the cover window is open: redraw when it closes
   if (S.view === 'library') renderLibrary();
 }
@@ -1386,7 +1480,7 @@ function renderWork() {
   $('#wFolder').onclick = () => api.openFolder(wid);
   $('#wTitle').addEventListener('change', async e => {
     const v = e.target.value.trim() || '無題の物語'; if (v === w.title) return;
-    try { if (S.curWork === wid) { await saveChapter(); await memoSave(); memo.key = null; } const nid = await api.renameWork(wid, v); if (nid !== wid) shelfRename(wid, nid); if (S.curWork === wid) { S.curWork = nid; lsSet('ss.curWork', nid); loaded.key = null; } S.openWork = nid; await refreshWorks(); }
+    try { if (S.curWork === wid) { await saveChapter(); await memoSave(); memo.key = null; } const nid = await api.renameWork(wid, v); if (nid !== wid) { shelfRename(wid, nid); sucMove(wid + '/', nid + '/'); } if (S.curWork === wid) { S.curWork = nid; lsSet('ss.curWork', nid); loaded.key = null; } S.openWork = nid; await refreshWorks(); }
     catch (err) { e.target.value = w.title; fileErr(err, '作品名を変えられませんでした'); }
   });
   // the cover is changed from the spine itself (PC: click, phone: long press)
@@ -1943,7 +2037,7 @@ async function renderEditor() {
     try {
       const r = await api.readChapter(w.id, ch.id);
       if (loadingKey !== key) return;
-      edText.value = r.text; loaded.key = key; loaded.mtime = r.mtime; baseLen = countChars(r.text); dirty = false; setSave('');
+      edText.value = r.text; loaded.key = key; loaded.mtime = r.mtime; baseLen = countChars(r.text); dirty = false; setSave(''); sucBase();
       enterEnd(false);
     } catch (e) { fileErr(e, '章を開けませんでした'); }
     finally { if (loadingKey === key) loadingKey = null; }
@@ -1982,6 +2076,7 @@ function markDirty() { dirty = true; setSave('未保存'); clearTimeout(saveT); 
 function credit(type) {
   const len = countChars(edText.value); const d = len - baseLen; baseLen = len;
   const paste = type === 'insertFromPaste' || type === 'insertFromDrop' || pasteMark; pasteMark = false;
+  sucEdit(!paste || pasteOwn); pasteOwn = false;   // v1.2.7: 棲みつきポイント（よそからの貼り付けは数えない）
   if (d > 0 && paste && (d >= CAST_MIN || CAST.pending > 0)) { castAdd(d); return; }
   if (d < 0 && CAST.pending > 0) { const take = Math.min(-d, CAST.pending); CAST.pending -= take; castUpdate(); if (!CAST.pending) castCancel(); if (d + take) addCredit(d + take); return; }
   if (d) addCredit(d);
@@ -1994,8 +2089,15 @@ function credit(type) {
    ・章を移る・ほかの画面へ行く・アプリを閉じる（隠れる）ときは、その場で発動 */
 const CAST_MIN = 100, CAST_MS = 5000;
 var CAST = { pending: 0, until: 0, t: null, tick: null };   // var: renderHP が起動直後に読むことがあるため
-let pasteMark = false;
-edText.addEventListener('paste', () => { pasteMark = true; setTimeout(() => { pasteMark = false; }, 0); });
+let pasteMark = false, pasteOwn = false;
+edText.addEventListener('paste', e => {
+  pasteMark = true;
+  // v1.2.7: 書房の中で切り取った・コピーした文をそのまま貼るときは、自分の文として棲みつきポイントに数える
+  let t = ''; try { t = e.clipboardData ? e.clipboardData.getData('text/plain') : ''; } catch (er) {}
+  pasteOwn = !!SUCE.clip && sucClipNorm(t) === SUCE.clip;
+  setTimeout(() => { pasteMark = false; pasteOwn = false; }, 0);
+});
+['cut', 'copy'].forEach(ev => edText.addEventListener(ev, () => { if (!PM.on) SUCE.clip = sucClipNorm(edText.value.slice(edText.selectionStart, edText.selectionEnd)); }));
 const castFx = document.createElement('div'); castFx.className = 'cast-fx'; castFx.hidden = true; castFx.setAttribute('aria-hidden', 'true');
 const castLab = document.createElement('div'); castLab.className = 'cast-lab'; castLab.hidden = true; castLab.setAttribute('role', 'status');
 $('#miniWrap').appendChild(castFx); $('#slimeFloat').appendChild(castLab);
@@ -2043,7 +2145,7 @@ function castCancel() {
 const castFlush = () => { if (CAST.pending) castFire(); };
 document.addEventListener('visibilitychange', () => { if (document.hidden) castFlush(); });
 addEventListener('pagehide', castFlush); addEventListener('beforeunload', castFlush);
-edText.addEventListener('input', e => { if (!loaded.key) return; if (PM.on) { pmTouched(); srRefreshSoon(); return; } if (srMuted(e)) { markDirty(); baseLen = countChars(edText.value); setCount(); srRefreshSoon(); return; } srRefreshSoon(); markDirty(); zoneTouch(); queueSpark(/^delete/.test(e.inputType || '') ? 'heal' : 'magic'); if (e.isComposing) return; credit(e.inputType); });
+edText.addEventListener('input', e => { if (!loaded.key) return; if (PM.on) { pmTouched(); srRefreshSoon(); return; } if (srMuted(e)) { markDirty(); baseLen = countChars(edText.value); setCount(); srRefreshSoon(); sucEdit(false); return; } srRefreshSoon(); markDirty(); zoneTouch(); queueSpark(/^delete/.test(e.inputType || '') ? 'heal' : 'magic'); if (e.isComposing) return; credit(e.inputType); });
 edText.addEventListener('compositionend', () => { if (!PM.on) credit('compositionend'); });
 function saveChapter() {
   clearTimeout(saveT);
@@ -2066,7 +2168,7 @@ edTitle.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDef
 edTitle.addEventListener('change', async () => {
   const ci = chapterInfo(); if (!ci || ci.idx < 0) return; const ch = ci.chs[ci.idx];
   const v = edTitle.value.trim(); if (!v || v === ch.title) { edTitle.value = ch.title; return; }
-  try { await saveChapter(); await memoSave(); const ncid = await api.renameChapter(ci.w.id, ch.id, v); S.curCh = ncid; lsSet('ss.curCh', ncid); loaded.key = ci.w.id + '/' + ncid; await refreshWorks(); renderEditor(); }
+  try { await saveChapter(); await memoSave(); const ncid = await api.renameChapter(ci.w.id, ch.id, v); sucMove(sucKey(ci.w.id, ch.id), sucKey(ci.w.id, ncid)); S.curCh = ncid; lsSet('ss.curCh', ncid); loaded.key = ci.w.id + '/' + ncid; await refreshWorks(); renderEditor(); }
   catch (e) { edTitle.value = ch.title; fileErr(e, '章の名前を変えられませんでした'); }
 });
 $('#edWork').onclick = async () => { await saveChapter(); openWork(S.curWork); };
@@ -3308,7 +3410,7 @@ async function checkOpen(msg) {
   if (dirty || loaded.key !== key || Math.abs(r.mtime - loaded.mtime) <= 1) return;
   loaded.mtime = r.mtime; if (r.text === edText.value) return;
   const pos = Math.min(edText.selectionStart, r.text.length), top = edText.scrollTop;
-  edText.value = r.text; baseLen = countChars(r.text); setCount();
+  edText.value = r.text; baseLen = countChars(r.text); setCount(); sucBase();
   if (document.activeElement === edText) edText.setSelectionRange(pos, pos); edText.scrollTop = top;
   toast(msg || 'ほかの端末で書かれた新しい版を読み込みました');
 }
@@ -3348,7 +3450,7 @@ api.onFocus(async () => {
   if (!ci || ci.idx < 0) { renderEditor(); return; }
   const ch = ci.chs[ci.idx];
   if (!dirty && loaded.key === ci.w.id + '/' + ch.id && Math.abs(ch.mtime - loaded.mtime) > 1) {
-    try { const r = await api.readChapter(ci.w.id, ch.id); edText.value = r.text; loaded.mtime = r.mtime; baseLen = countChars(r.text); setCount(); toast('ファイルが外で更新されていたので読み込み直しました'); } catch (e) {}
+    try { const r = await api.readChapter(ci.w.id, ch.id); edText.value = r.text; loaded.mtime = r.mtime; baseLen = countChars(r.text); setCount(); sucBase(); toast('ファイルが外で更新されていたので読み込み直しました'); } catch (e) {}
   }
   renderEditor();
 });
@@ -3451,6 +3553,7 @@ function renderShop() {
   let list = catalog(cat);
   if (cat === 'cover') { const gi = g => list.findIndex(x => x.grp === g); list = list.slice().sort((a, b) => gi(a.grp) - gi(b.grp) || (a.gift ? 1 : 0) - (b.gift ? 1 : 0) || a.price - b.price); }
   const owned = p.owned[cat];
+  list = list.filter(it => !it.hidden || owned.includes(it.id));   // v1.2.7: 隠しモンスターは、あらわれるまで棚に出さない
   $('#shopHint').textContent = { cover: '買った装丁は、書斎の作品ページで背表紙を' + (IS_ANDROID ? '長押し' : 'クリック') + 'すると選べます。', slime: '選んだ討伐対象が毎日あらわれます。設定で「持っているものから毎日ランダム」にもできます。', bgm: '「▶ 試聴」で20秒ほど聞けます。買った曲を選んで、上の「♪ BGM」で再生します。', spark: '打つたびに散る火花の色です。ゾーンに入ると、選んだ色にほかの色が混ざって華やかになります。', script: '本棚をシェアするときに、題を伏せる字です。作品ページの「本棚シェア」で、作品ごとに選べます。異世界文字は初めから使えます。' }[cat];
   let grp = null;
   $('#goods').innerHTML = list.map(it => {
@@ -3467,13 +3570,14 @@ function renderShop() {
       : !own ? `<button class="btn sm gold" data-buy="${it.id}" ${p.coins < it.price ? 'disabled' : ''}><span class="coin"></span> ${fmt(it.price)}で買う</button>`
       : cat === 'cover' || cat === 'script' ? `<span class="muted small">所持</span>`
         : on ? `<span class="small" style="color:var(--gold)">使用中</span>` : `<button class="btn sm" data-eq="${it.id}">使う</button>`;
-    return head + `<div class="good ${on ? 'on' : ''}"><div class="pv${cat === 'bgm' ? ' bgm' : ''}${cat === 'bgm' && PV.id === it.id ? ' playing' : ''}">${pv}</div><div class="nm">${esc(it.name)}</div>${it.desc ? `<div class="muted small">${esc(it.desc)}</div>` : ''}<div class="pr">${own ? '' : it.gift ? '<span class="gift-pr">非売品</span>' : `<span class="coin"></span>${fmt(it.price)}`}</div>${act}</div>`;
+    return head + `<div class="good ${on ? 'on' : ''}"${it.id === SUC_ID ? ' data-suc="1" title="押すと説明を読めます"' : ''}><div class="pv${cat === 'bgm' ? ' bgm' : ''}${cat === 'bgm' && PV.id === it.id ? ' playing' : ''}">${pv}</div><div class="nm">${esc(it.name)}</div>${it.desc ? `<div class="muted small">${esc(it.id === SUC_ID && !sucAwake() ? '餌が尽きて、ふて寝している夢魔' : it.desc)}</div>` : ''}<div class="pr">${own ? '' : it.gift ? '<span class="gift-pr">非売品</span>' : `<span class="coin"></span>${fmt(it.price)}`}</div>${act}</div>`;
   }).join('');
   fakeTitles($('#goods'));
   $('#goods').querySelectorAll('canvas[data-sl]').forEach(cv => { const v = new SlimeView(cv, { static: true }); v.color = cv.dataset.sl; v.draw(1200); });
   $('#goods').querySelectorAll('[data-buy]').forEach(b => b.addEventListener('click', () => buy(cat, b.dataset.buy)));
   $('#goods').querySelectorAll('[data-eq]').forEach(b => b.addEventListener('click', () => equip(cat, b.dataset.eq)));
   $('#goods').querySelectorAll('[data-pv]').forEach(b => b.addEventListener('click', () => PV.id === b.dataset.pv ? PV.stop() : PV.start(b.dataset.pv)));
+  $('#goods').querySelectorAll('[data-suc]').forEach(g => g.addEventListener('click', e => { if (!e.target.closest('button')) sucDescDlg(); }));   // v1.2.7: カードを押すと説明の全文
 }
 document.querySelectorAll('#shopSeg button').forEach(b => b.addEventListener('click', () => { S.shopCat = b.dataset.cat; renderShop(); }));
 function buy(cat, id) {
@@ -3761,6 +3865,10 @@ function mergeProgress(local, incoming) {
   // v1.2.6: 討伐対象の記録は、子ごとに日付の新しい方。始まった日は早い方
   for (const key of ['foeSeen', 'foeBought']) if (o[key]) { m[key] = m[key] || {}; for (const [id, d] of Object.entries(o[key])) if (d && (!m[key][id] || d > m[key][id])) m[key][id] = d; }
   if (o.foeStart && (!m.foeStart || o.foeStart < m.foeStart)) m.foeStart = o.foeStart;
+  // v1.2.7: 棲みつきポイントは章ごとに新しい方。あらわれた日は早い方、お知らせを見たかはどちらかで見ていれば見た
+  if (o.suc) { m.suc = { ...(m.suc || {}) }; for (const [k, r] of Object.entries(o.suc)) if (Array.isArray(r) && (!m.suc[k] || (Number(r[2]) || 0) > (Number(m.suc[k][2]) || 0))) m.suc[k] = r; }
+  if (o.sucArr && o.sucArr.day) { if (!m.sucArr || !m.sucArr.day || o.sucArr.day < m.sucArr.day) m.sucArr = { day: o.sucArr.day, seen: !!(o.sucArr.seen || (m.sucArr && m.sucArr.seen)) }; else if (o.sucArr.seen) m.sucArr = { ...m.sucArr, seen: true }; }
+  if (o.sucChk && (!m.sucChk || o.sucChk > m.sucChk)) m.sucChk = o.sucChk;
   const sum = obj => Object.values(obj).reduce((a, b) => a + (Number(b) || 0), 0);
   const earned = sum(m.kills) + sum(m.loginRewards) + sum(m.levelRewards);
   const spent = CATS.reduce((a, cat) => a + m.owned[cat].reduce((s, id) => s + priceOf(cat, id), 0), 0);
