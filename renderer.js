@@ -704,8 +704,9 @@ function monFrame(id, t, still) {
   const a = MON_ANIM[id]; if (!a || still || reduceMotion) return 'n';
   let k = (t || 0) % a.len; for (const [name, ms] of a.seq) { if (k < ms) return name; k -= ms; } return 'n';
 }
-// v1.2.7: 絵の名前。サキュバスは棲みつきポイントが足りないとふて寝の絵。倒した姿は id + '_dead'（動きがあるのはサキュバスの読書だけ）
-function monKey(id, dead) { if (dead) return id + '_dead'; if (id === 'succubus' && !sucAwake()) return 'succubus_sleep'; return id; }
+// v1.2.7: 絵の名前。倒した姿は id + '_dead'（動きがあるのはサキュバスの読書だけ）
+// v1.2.8: サキュバスは棲みつきポイントが足りないと、倒しても読書すらしてくれず布団にこもったまま（鱗雲さん「サービスしてくれない現金なサキュバス」）
+function monKey(id, dead) { if (id === 'succubus' && !sucAwake()) return 'succubus_sleep'; if (dead) return id + '_dead'; return id; }
 function drawMonster(ctx, W, H, { id, t, hit, dead, still }) {
   ctx.clearRect(0, 0, W, H);
   const key = monKey(id, dead), f = monFrame(key, t, still);
@@ -758,6 +759,7 @@ const P = () => S.progress;
      章を消せば減り、戻せば戻る。章・作品の名前を変えたら記録も移す。
    ・どれか1作品で150点になると、次に「今日の討伐対象」を決めるときに突然あらわれて持ち物に加わる（progress.sucArr {day, seen}）。初めてのときだけお知らせ。
    ・あらわれたあとは持ち物から消えない。どの作品も150点を下回ると、ふて寝の絵になる（お知らせはしない。商店のカードの説明も変わる）。
+     v1.2.8: ふて寝のあいだは、倒しても布団の絵のまま（読書はしない）。
    ・言葉の一覧は公開のリポジトリでそのまま読めないよう、かき混ぜて入れてある（中身は pc-tools/monster-art/succubus/ の README に書いた場所）。 */
 const SUC_ID = 'succubus', SUC_NEED = 150, SUC_LIGHT = 0.2, SUC_LIGHT_CAP = 30;
 const SUC_DESC = '近頃、書房の周辺に棲みついた夢魔。\n人の欲を糧とし、夜な夜な物書きの枕元に現れる。\nどうやら、この書房にはよほど良質な餌があるらしい。';
