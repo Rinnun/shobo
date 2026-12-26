@@ -154,6 +154,23 @@ body.in-zone #slimeFloat .mini-slime{filter:drop-shadow(0 0 6px rgba(242,196,67,
 .lvb-n{font-family:var(--font-display);font-weight:800;font-size:30px;color:var(--ink);text-shadow:0 0 12px var(--glow)}
 .lvb-title{font-size:13px;color:var(--gold);margin-bottom:8px}
 .spark-pv i{display:block;border-radius:50%}
+/* 1.2.11: 六花・魔道の極み・合言葉 */
+.good .pv canvas.fxpv{width:100%;height:96px;image-rendering:auto}
+.good.off .pv canvas{filter:grayscale(.85) brightness(.7)}
+.good.off .nm,.good.off .season-when{color:var(--muted)}
+.good.off .season-tag{color:var(--muted);border-color:var(--line);background:none}
+.season-tag{align-self:start;font-size:11.5px;letter-spacing:.06em;color:#cfe6ff;border:1px solid rgba(191,224,255,.45);border-radius:999px;padding:1px 9px;background:rgba(191,224,255,.06)}
+.season-when{font-size:12.5px;color:#b9cde0}
+.wait-tag{align-self:start;font-size:12.5px;color:var(--muted);border:1px dashed var(--line);border-radius:8px;padding:4px 10px}
+.sw-row{display:flex;flex-wrap:wrap;gap:6px}
+.sw-btn[aria-pressed="true"]{border-color:var(--gold);color:var(--gold);box-shadow:0 0 10px var(--glow)}
+.code-box{grid-column:1/-1;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;max-width:520px}
+.code-box h3{font-size:17px;color:var(--gold);margin-bottom:4px}
+.code-row{display:flex;gap:8px;margin-top:10px}
+.code-row .input{flex:1;min-width:0}
+.code-msg{min-height:1.4em;margin:8px 0 0;color:var(--danger)}
+.code-got{margin-top:10px;border-top:1px dashed var(--line);padding-top:8px}
+.code-got ul{margin:4px 0 0;padding-left:1.2em;font-size:14px}
 /* floating slime */
 #slimeFloat{position:fixed;left:0;top:0;z-index:15;width:150px;display:flex;flex-direction:column;align-items:center;padding:6px 8px 4px;border-radius:12px;cursor:grab;user-select:none;touch-action:none;transition:background .15s}
 #slimeFloat:hover{background:rgba(25,21,15,.72);outline:1px dashed var(--line)}
@@ -327,8 +344,9 @@ body.in-zone #slimeFloat .mini-slime{filter:drop-shadow(0 0 6px rgba(242,196,67,
       <button data-cat="cover" aria-pressed="true">本の装丁</button>
       <button data-cat="slime" aria-pressed="false">討伐対象</button>
       <button data-cat="bgm" aria-pressed="false">BGM</button>
-      <button data-cat="spark" aria-pressed="false">火花の色</button>
+      <button data-cat="spark" aria-pressed="false">エフェクト</button>
       <button data-cat="script" aria-pressed="false">おまけ</button>
+      <button data-cat="code" aria-pressed="false">合言葉</button>
     </div>
     <p class="note" id="shopHint" style="margin-bottom:12px"></p>
     <div class="goods" id="goods"></div>
@@ -581,6 +599,17 @@ body.in-zone #slimeFloat .mini-slime{filter:drop-shadow(0 0 6px rgba(242,196,67,
             <li>倒したあとは、その日はもう回復しません。消しても「今日の与ダメージ」は減らず、書き足した分は超過として増えていきます。</li>
             <li>倒すと連続討伐日数に応じたコインがもらえます。商店で装丁や討伐対象（スライムの色・モンスター）を買えます。</li>
             <li>3分書き続けるとゾーンに入ります。</li>
+          </ul>
+        </details>
+        <details>
+          <summary>火花・秘術（六花・魔道の極み）・合言葉</summary>
+          <ul>
+            <li>字を打つと、キャレットの右上に火花が散ります。色は商店の「エフェクト」の「火花の色」で選びます。設定の「エディタ」の「打つたびに火花を散らす」で止めることもできます。</li>
+            <li>20秒以上手を止めずに3分書き続けると「ゾーン」に入り、火花にほかの色が混ざって、星や輪が出ます。字数の行に「ゾーン」の時間が出ます。</li>
+            <li>商店の「エフェクト」の<b>「秘術」</b>には、火花の形そのものを変える特別な品が並びます。</li>
+            <li><b>六花</b>（冬季限定）：使うと、打つたびに粉雪が舞い、ときどき雪の結晶がひらきます。商店で買えるのは<b>立冬から節分まで</b>です。季節の外も棚には並びますが、買えません（カードに次に買える日が出ます）。一度買えば、一年中使えます。</li>
+            <li><b>魔道の極み</b>：買うとカードに「スイッチ」が出ます。オンにすると、選んでいる火花の色のまま、火花がぼんやり灯る光の玉に変わります。オフで元に戻ります。六花など季節限定の火花を使っているあいだは効きません。</li>
+            <li><b>合言葉</b>：アップデートの調整に協力してくれた人に、お礼として合言葉を配ることがあります。商店の「合言葉」の欄に入れて「受け取る」を押すと、おまけ（たとえば、秘術を決まった日数だけ使える）を受け取れます。合言葉には受け取れる期限があり、同じ合言葉は1回だけです。受け取ったものは、同じ欄の「受け取ったもの」に出ます。</li>
           </ul>
         </details>
       </div>

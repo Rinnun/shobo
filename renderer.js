@@ -68,17 +68,22 @@ const MONSTERS = [
 const FOES = [...SLIMES, ...MONSTERS];
 // items no longer sold: still priced, so coins recomputed after a merge stay right for anyone who bought them
 const RETIRED = { cover: { sakura: 150, ichimatsu: 300, yozora: 300, sumi: 500 }, slime: { metal: 500, niji: 1200 }, bgm: { journey: 100 } };
-const GROUPS = { plain: ['単色', '生成り・藍・えんじは初めから持っています'], deco: ['装丁', '柄や飾りのある特別な装丁'], slime: ['スライム・単色', '若葉は初めから持っています'], sky: ['スライム・天候', '空の色が移ろうグラデーション'], monster: ['モンスター', '見た目だけ。強さも報酬もスライムと同じです'] };
+const GROUPS = { plain: ['単色', '生成り・藍・えんじは初めから持っています'], deco: ['装丁', '柄や飾りのある特別な装丁'], slime: ['スライム・単色', '若葉は初めから持っています'], sky: ['スライム・天候', '空の色が移ろうグラデーション'], monster: ['モンスター', '見た目だけ。強さも報酬もスライムと同じです'], sparkc: ['火花の色', '打つたびに散る火花の色です。ゾーンに入ると、選んだ色にほかの色が混ざって華やかになります'], hijutsu: ['秘術', '火花の形そのものを変える特別な品。季節限定の火花はその季節のあいだだけ買えます（買えば一年中使えます）'] };
 const isMonster = id => MONSTERS.some(m => m.id === id);
 const foeName = id => { const m = MONSTERS.find(x => x.id === id); if (m) return m.name; return (SLIMES.find(x => x.id === id) || SLIMES[0]).name + 'スライム'; };
 const SPARKS = [
-  { id: 'kin', name: '金', price: 0, c: '#ffd761' },
-  { id: 'gin', name: '白銀', price: 100, c: '#e6ecf2' },
-  { id: 'beni', name: '紅', price: 150, c: '#ff7f6e' },
-  { id: 'midori', name: '翠', price: 150, c: '#86e0a6' },
-  { id: 'ao', name: '蒼', price: 150, c: '#8fc8ff' },
-  { id: 'murasaki', name: '紫', price: 200, c: '#c6a8ff' },
-  { id: 'sakura', name: '桜', price: 200, c: '#ffb3cf' }];
+  { id: 'kin', name: '金', price: 0, c: '#ffd761', grp: 'sparkc' },
+  { id: 'gin', name: '白銀', price: 100, c: '#e6ecf2', grp: 'sparkc' },
+  { id: 'beni', name: '紅', price: 150, c: '#ff7f6e', grp: 'sparkc' },
+  { id: 'midori', name: '翠', price: 150, c: '#86e0a6', grp: 'sparkc' },
+  { id: 'ao', name: '蒼', price: 150, c: '#8fc8ff', grp: 'sparkc' },
+  { id: 'murasaki', name: '紫', price: 200, c: '#c6a8ff', grp: 'sparkc' },
+  { id: 'sakura', name: '桃', price: 200, c: '#ffb3cf', grp: 'sparkc' },   // 1.2.10: 名前だけ「桜」→「桃」（id はそのまま。いつか本物の桜を作るときは別の id にする）
+  // 1.2.11: 形と動きが変わる火花（special）。六花は冬季限定（立冬〜節分だけ買える。買ったら一年中使える）
+  { id: 'rikka', name: '六花', price: 1000, c: '#e8f3ff', grp: 'hijutsu', special: 'snow', season: 'winter', desc: '打つと雪の結晶がひらく' },
+  // 1.2.11: 魔道の極み。色ではなく、火花を光の玉（玉ボケ）に変えるスイッチ。equipped.madou で入り切り。special の火花のときは効かない
+  { id: 'madou', name: '魔道の極み', price: 1000, grp: 'hijutsu', opt: true, desc: '火花が、ぼんやり灯る光の玉に変わる' }];
+const isSparkOpt = id => (SPARKS.find(s => s.id === id) || {}).opt;
 const ZONE_PAL = ['#ffd761', '#c6a8ff', '#9fe7ff', '#ffb3cf', '#9ff0b8'];
 const catalog = cat => cat === 'cover' ? COVERS : cat === 'slime' ? FOES : cat === 'bgm' ? BGMS : cat === 'script' ? SCRIPTS : SPARKS;
 const CATS = ['cover', 'slime', 'bgm', 'spark', 'script'];
@@ -117,7 +122,7 @@ function defaults() {
     owned: { cover: ['kraft', 'ai', 'enji'], slime: ['green'], bgm: ['none', 'rain'], spark: ['kin'], script: ['cyr'] },
     zone: { count: 0, longest: 0, total: 0 }, zoneDaily: {},
     login: { last: '', streak: 0 }, loginRewards: {}, levelRewards: {},
-    equipped: { slime: 'green', bgm: 'rain', spark: 'kin' }, settings: { font: 'mincho', size: 17, lh: 1.95, vol: 0.5, scene: '　＊　＊　＊', exHeading: true, exBr: false, fx: !matchMedia('(prefers-reduced-motion: reduce)').matches, plotDefault: 'auto', plotClean: true, plotFolder: 'folder', foeRandom: false, rubyFmt: 'kakuyomu', rubyCopy: 'asis' }, createdAt: Date.now()
+    equipped: { slime: 'green', bgm: 'rain', spark: 'kin', madou: false }, settings: { font: 'mincho', size: 17, lh: 1.95, vol: 0.5, scene: '　＊　＊　＊', exHeading: true, exBr: false, fx: !matchMedia('(prefers-reduced-motion: reduce)').matches, plotDefault: 'auto', plotClean: true, plotFolder: 'folder', foeRandom: false, rubyFmt: 'kakuyomu', rubyCopy: 'asis' }, createdAt: Date.now()
   };
 }
 function withDefaults(d) {
@@ -3558,20 +3563,25 @@ function queueSpark(kind) {
 }
 // Small and sparse: a few motes drift up and to the right of the caret, where no text is yet.
 // In the zone they turn multicoloured and a little livelier.
+// 1.2.10（鱗雲さんの決め「案1 ひと回り」）: 粒を1つ足し、大きさ1.45倍・光る時間1.25倍・速さ1.15倍・にじみ1.3倍。ゾーン中は粒7つ、星と輪を倍に。
+const FX = { n: 4, nz: 7, sz: 1.45, lf: 1.25, sp: 1.15, gl: 1.3, star: 0.5, ring: 0.25 };
 function burst(x, y, kind) {
   if (y < -10 || y > edText.clientHeight + 10) return;
-  const own = (SPARKS.find(s => s.id === P().equipped.spark) || SPARKS[0]).c;
+  const curSp = SPARKS.find(s => s.id === P().equipped.spark && !s.opt) || SPARKS[0];
+  const own = curSp.c;
   const inZone = ZONE.active;
+  if (kind !== 'heal' && curSp.special === 'snow') { burstSnow(x + 5, y - 4, inZone); return; }
+  if (kind !== 'heal' && madouOn()) { burstBokeh(x + 5, y - 4, inZone, own); return; }
   const pal = kind === 'heal' ? HEAL : inZone ? [...ZONE_PAL, own] : [own];
-  const n = kind === 'heal' ? 3 : inZone ? 5 : 3;
+  const n = kind === 'heal' ? 3 : inZone ? FX.nz : FX.n;
   const ox = x + 5, oy = y - 4;
   for (let i = 0; i < n; i++) {
     const a = kind === 'heal' ? -Math.PI / 2 + (Math.random() - 0.5) * 0.9 : -Math.PI / 3 + (Math.random() - 0.5) * 1.3;
-    const sp = 0.35 + Math.random() * (inZone ? 1.2 : 0.8);
-    sparks.push({ x: ox, y: oy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0, max: 18 + Math.random() * (inZone ? 18 : 12),
-      size: 0.8 + Math.random() * (inZone ? 1.3 : 0.9), color: pal[(Math.random() * pal.length) | 0], star: inZone && Math.random() < 0.4, spin: Math.random() * Math.PI, kind });
+    const sp = (0.35 + Math.random() * (inZone ? 1.2 : 0.8)) * FX.sp;
+    sparks.push({ x: ox, y: oy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0, max: (18 + Math.random() * (inZone ? 18 : 12)) * FX.lf,
+      size: (0.8 + Math.random() * (inZone ? 1.3 : 0.9)) * FX.sz, color: pal[(Math.random() * pal.length) | 0], star: inZone && kind !== 'heal' && Math.random() < FX.star, spin: Math.random() * Math.PI, kind });
   }
-  if (inZone && kind === 'magic' && Math.random() < 0.12) sparks.push({ ring: true, x: ox, y: oy, life: 0, max: 20, color: pal[(Math.random() * pal.length) | 0] });
+  if (inZone && kind === 'magic' && Math.random() < FX.ring) sparks.push({ ring: true, x: ox, y: oy, life: 0, max: 20 * FX.lf, color: pal[(Math.random() * pal.length) | 0] });
   if (!fxRunning) { fxRunning = true; fitFx(); requestAnimationFrame(fxStep); }
 }
 function drawStar(c, x, y, r, rot) {
@@ -3585,15 +3595,16 @@ function fxStep() {
   for (let i = sparks.length - 1; i >= 0; i--) {
     const p = sparks[i]; p.life++;
     const t = p.life / p.max; if (t >= 1) { sparks.splice(i, 1); continue; }
+    if (p.fx2) { drawFx2(c, p, t); continue; }
     const alpha = 1 - t;
     if (p.ring) {
-      c.globalAlpha = alpha * 0.45; c.strokeStyle = p.color; c.lineWidth = 1;
-      c.beginPath(); c.arc(p.x, p.y, 2 + t * 11, 0, Math.PI * 2); c.stroke();
+      c.globalAlpha = alpha * 0.45; c.strokeStyle = p.color; c.lineWidth = 1.4;
+      c.beginPath(); c.arc(p.x, p.y, 2 + t * 11 * FX.sz, 0, Math.PI * 2); c.stroke();
       continue;
     }
     p.x += p.vx; p.y += p.vy; p.vx *= 0.95; p.vy = p.vy * 0.95 - 0.01; p.spin += 0.1;
     const r = p.size * (1 - t * 0.4);
-    c.globalAlpha = alpha * 0.18; c.fillStyle = p.color; c.beginPath(); c.arc(p.x, p.y, r * 2, 0, Math.PI * 2); c.fill();
+    c.globalAlpha = alpha * 0.18 * FX.gl; c.fillStyle = p.color; c.beginPath(); c.arc(p.x, p.y, r * 2, 0, Math.PI * 2); c.fill();
     c.globalAlpha = alpha * 0.85; c.fillStyle = p.color;
     if (p.star) drawStar(c, p.x, p.y, r * 2.2, p.spin); else { c.beginPath(); c.arc(p.x, p.y, r, 0, Math.PI * 2); c.fill(); }
   }
@@ -3602,20 +3613,169 @@ function fxStep() {
 }
 edText.addEventListener('scroll', () => { if (!sparks.length) return; sparks.length = 0; });
 
+/* ---------- 1.2.11: 六花（雪の結晶）・魔道の極み（光の玉）・冬季限定・合言葉 ---------- */
+const SNOW = ['#f4f9ff', '#d6ebff', '#bfe0ff'], SNOW_ZONE = ['#ffffff', '#bfe0ff', '#9fe7ff', '#d9d2ff', '#ffe9a8'];
+const pickOf = a => a[(Math.random() * a.length) | 0];
+// 六花：細かい粉雪の粒に混ざって、ときどき枝のある結晶が咲き、回りながら昇って消える（デモの案C。大きさは案1にそろえる）
+function burstSnow(ox, oy, inZone, out) {
+  const arr = out || sparks, pal = inZone ? SNOW_ZONE : SNOW, k2 = 1 + (FX.sz - 1) * 0.45;
+  const nd = Math.max(2, Math.round((inZone ? FX.nz : FX.n) * 0.6));
+  for (let i = 0; i < nd; i++) { const a = -Math.PI / 3 + (Math.random() - 0.5) * 1.4, sp = (0.3 + Math.random() * 0.7) * FX.sp; arr.push({ fx2: 'dot', x: ox, y: oy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0, max: (16 + Math.random() * 12) * FX.lf, size: (0.6 + Math.random() * 0.7) * k2, color: pickOf(pal) }); }
+  if (Math.random() < (inZone ? 0.5 + (FX.nz - 5) * 0.03 : 0.28 * (1 + (FX.n - 3) * 0.25))) {
+    arr.push({ fx2: 'bloom', x: ox + 4, y: oy - 3, vx: 0.12 + Math.random() * 0.15, vy: -(0.25 + Math.random() * 0.2) * FX.sp, life: 0, max: (46 + Math.random() * 14) * FX.lf, size: (inZone ? 5 + Math.random() * 2 : 4 + Math.random() * 1.5) * k2, color: pickOf(pal), rot: Math.random() * Math.PI, spin: 0.025 + Math.random() * 0.02 });
+    if (inZone) for (let j = 0; j < 6; j++) { const a = j * Math.PI / 3 + Math.random() * 0.3; arr.push({ fx2: 'dot', x: ox + 4, y: oy - 3, vx: Math.cos(a) * 1.1 * FX.sp, vy: Math.sin(a) * 1.1 * FX.sp, life: 0, max: 14 * FX.lf, size: 0.7 * k2, color: '#ffffff' }); }
+  }
+  if (inZone && Math.random() < FX.ring * 0.8) arr.push({ fx2: 'ring', x: ox, y: oy, life: 0, max: 22 * FX.lf, color: pickOf(pal), R: 11 * k2 });
+  if (!out && !fxRunning) { fxRunning = true; fitFx(); requestAnimationFrame(fxStep); }
+}
+// 魔道の極み：ふちのぼやけた光の玉がキャレットの右上にぽつ、ぽつと灯り、ゆらゆら昇って消える（デモの案5 玉ボケ少なめ）。普段は選んだ色だけ
+function burstBokeh(ox, oy, inZone, own, out) {
+  const arr = out || sparks, avg = inZone ? 1.5 : 0.7, n = Math.floor(avg) + (Math.random() < avg % 1 ? 1 : 0);
+  for (let i = 0; i < n; i++) arr.push({ fx2: 'bokeh', x: ox + (Math.random() - 0.2) * 16, y: oy - 4 - Math.random() * 16, vx: -0.05 + Math.random() * 0.35, vy: -(0.18 + Math.random() * 0.32), life: 0,
+    max: ((inZone ? 70 : 55) + Math.random() * 35) * 0.85, size: inZone ? 6.5 + Math.random() * 6 : 5 + Math.random() * 5, color: inZone && Math.random() >= 0.45 ? pickOf(ZONE_PAL) : own, dim: 0.55 + Math.random() * 0.45, ph: Math.random() * 6.28 });
+  if (!out && !fxRunning) { fxRunning = true; fitFx(); requestAnimationFrame(fxStep); }
+}
+function drawFlake(c, x, y, r, rot, rich) {
+  c.lineWidth = Math.max(0.7, r * (rich ? 0.13 : 0.17)); c.lineCap = 'round'; c.beginPath();
+  for (let k = 0; k < 6; k++) {
+    const a = rot + k * Math.PI / 3, ex = Math.cos(a), ey = Math.sin(a);
+    c.moveTo(x, y); c.lineTo(x + ex * r, y + ey * r);
+    if (r < 2.4) continue;
+    for (const t of rich ? [0.42, 0.7] : [0.55]) {
+      const bx = x + ex * r * t, by = y + ey * r * t, len = r * (rich ? 0.34 - (t - 0.42) * 0.4 : 0.3);
+      for (const sg of [-1, 1]) { const aa = a + sg * Math.PI / 3; c.moveTo(bx, by); c.lineTo(bx + Math.cos(aa) * len, by + Math.sin(aa) * len); }
+    }
+  }
+  c.stroke();
+  if (rich) { c.beginPath(); for (let k = 0; k < 6; k++) { const a = rot + Math.PI / 6 + k * Math.PI / 3; c.lineTo(x + Math.cos(a) * r * 0.2, y + Math.sin(a) * r * 0.2); } c.closePath(); c.stroke(); }
+}
+// 光の玉の絵は色ごとに一度だけ描いて、あとは大きさを変えて置く（重くしない）
+const BOKEH_SPR = {};
+function bokehSprite(col) {
+  if (BOKEH_SPR[col]) return BOKEH_SPR[col];
+  const n = parseInt(col.slice(1), 16), r = n >> 16, g = n >> 8 & 255, b = n & 255, rgb = a => `rgba(${r},${g},${b},${a})`;
+  const wr = Math.round(r + (255 - r) * 0.6), wg = Math.round(g + (255 - g) * 0.6), wb = Math.round(b + (255 - b) * 0.6);
+  const W = 64, cv = document.createElement('canvas'); cv.width = cv.height = W; const c = cv.getContext('2d');
+  let gr = c.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, rgb(0.42)); gr.addColorStop(0.55, rgb(0.3)); gr.addColorStop(0.8, rgb(0.2)); gr.addColorStop(1, rgb(0));
+  c.fillStyle = gr; c.fillRect(0, 0, W, W);
+  gr = c.createRadialGradient(32, 32, 0, 32, 32, 12);
+  gr.addColorStop(0, `rgba(${wr},${wg},${wb},1)`); gr.addColorStop(0.4, rgb(0.85)); gr.addColorStop(1, rgb(0));
+  c.fillStyle = gr; c.fillRect(0, 0, W, W);
+  return BOKEH_SPR[col] = cv;
+}
+function drawFx2(c, p, t) {
+  if (p.fx2 === 'ring') { c.globalAlpha = (1 - t) * 0.45; c.strokeStyle = p.color; c.lineWidth = 1.2; c.beginPath(); c.arc(p.x, p.y, 2 + t * p.R, 0, Math.PI * 2); c.stroke(); return; }
+  if (p.fx2 === 'bokeh') {
+    p.x += p.vx + Math.sin(p.life * 0.05 + p.ph) * 0.12; p.y += p.vy; p.vy *= 0.992; p.vx *= 0.99;
+    const a = Math.min(1, p.life / 6) * (t < 0.45 ? 1 : (1 - t) / 0.55), R = p.size * (1 + t * 0.35);
+    c.globalAlpha = a * p.dim; c.drawImage(bokehSprite(p.color), p.x - R, p.y - R, R * 2, R * 2); return;
+  }
+  let r = p.size, alpha = 1 - t;
+  if (p.fx2 === 'bloom') { p.x += p.vx; p.y += p.vy; p.vy *= 0.985; const g = Math.min(1, p.life / 9); r *= 1 - (1 - g) ** 3; alpha = t < 0.55 ? 1 : (1 - t) / 0.45; p.rot += p.spin; }
+  else { p.x += p.vx; p.y += p.vy; p.vx *= 0.95; p.vy = p.vy * 0.95 - 0.01; r *= 1 - t * 0.4; }
+  c.fillStyle = p.color; c.strokeStyle = p.color;
+  c.globalAlpha = alpha * (p.fx2 === 'bloom' ? 0.13 : 0.18 * FX.gl); c.beginPath(); c.arc(p.x, p.y, p.fx2 === 'bloom' ? r * 1.25 : r * 2, 0, Math.PI * 2); c.fill();
+  c.globalAlpha = Math.min(1, alpha * 0.9);
+  if (p.fx2 === 'bloom') drawFlake(c, p.x, p.y, r, p.rot, true);
+  else { c.beginPath(); c.arc(p.x, p.y, r, 0, Math.PI * 2); c.fill(); }
+}
+
+// 冬季限定：立冬〜節分（立春の前日）。日付は二十四節気の近似式で年ごとに出す（2001〜2099年で使える）
+function sekki(year) {
+  const y = year % 100;
+  return { ritto: Math.floor(y * 0.2422 + 7.438) - Math.floor(y / 4), risshun: Math.floor(y * 0.2422 + 3.87) - Math.floor((y - 1) / 4) };
+}
+function winterInfo(now) {
+  const d = now || new Date(), Y = d.getFullYear(), M = d.getMonth() + 1, D = d.getDate();
+  const setsubun = yy => sekki(yy).risshun - 1;
+  const inSeason = (M === 11 && D >= sekki(Y).ritto) || M === 12 || M === 1 || (M === 2 && D <= setsubun(Y));
+  if (inSeason) { const ey = M >= 11 ? Y + 1 : Y; return { on: true, label: `節分（2月${setsubun(ey)}日）まで` }; }
+  const ny = (M > 11 || (M === 11 && D >= sekki(Y).ritto)) ? Y + 1 : Y;
+  return { on: false, label: `次は立冬（11月${sekki(ny).ritto}日）から` };
+}
+const seasonOn = it => !it.season || winterInfo().on;
+
+// 合言葉：アップデートの調整に協力してくれた人へのお礼。アプリには合言葉から作った読めない形（SHA-256）だけを入れる。
+// 入れた日から days 日だけ使える。until の日を過ぎると、合言葉そのものが使えなくなる（その日の終わりまで有効）。
+// 新しい合言葉を足すときは codeHash('合言葉') の値を h に入れる（ひらがな・カタカナ・全角半角・空白の違いは同じに扱う）。
+const CODES = [
+  { h: '2365992b1e83897e5453b34618e2413ff19247c5fc97a4dd88cebb2544444aab', until: '2027-01-31', trial: 'madou', days: 14,
+    msg: 'アップデートの調整へのご協力、ありがとうございました。お礼に「魔道の極み」を14日間お貸しします。商店の「エフェクト」の「秘術」でスイッチを入れると、火花が光の玉に変わります。' }];
+const codeNorm = t => String(t || '').normalize('NFKC').replace(/\s+/g, '').replace(/[ぁ-ゖ]/g, ch => String.fromCharCode(ch.charCodeAt(0) + 0x60)).toUpperCase();
+async function codeHash(t) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('shobo:' + codeNorm(t)));
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+const localYMD = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+// その品物のお試しがいつまでか（ms）。0 ならお試しなし
+function trialUntil(id) {
+  const used = (P() && P().codes) || {};
+  return CODES.reduce((m, c) => c.trial === id && used[c.h] ? Math.max(m, Number(used[c.h]) + c.days * 864e5) : m, 0);
+}
+const madouHave = () => P().owned.spark.includes('madou') || trialUntil('madou') > Date.now();
+function madouOn() {
+  const p = P(); if (!p.equipped.madou || !madouHave()) return false;
+  const cur = SPARKS.find(s => s.id === p.equipped.spark); return !(cur && cur.special);
+}
+async function redeemCode(text) {
+  const t = codeNorm(text); if (!t) return { msg: '合言葉を入れてください。' };
+  const h = await codeHash(t), c = CODES.find(x => x.h === h);
+  if (!c) return { msg: '合言葉がちがうようです。' };
+  const p = P(); p.codes = p.codes || {};
+  if (p.codes[h]) { const u = trialUntil(c.trial); return { msg: u > Date.now() ? `この合言葉はもう受け取っています（${fmtMD(u)}まで）。` : 'この合言葉はもう受け取っています。' }; }
+  if (localYMD(new Date()) > c.until) return { msg: 'この合言葉は期限が切れています。' };
+  p.codes[h] = Date.now(); await saveProgress(true);
+  return { ok: true, c };
+}
+const fmtMD = ms => { const d = new Date(ms); return (d.getMonth() + 1) + '月' + d.getDate() + '日'; };
+
+// 商店のカードの小さな見本（六花・魔道の極み）。商店が見えているあいだだけ動かす
+const PVFX = { parts: new Map(), t: 0, run: false };
+function pvFxStart() {
+  if (PVFX.run) return; PVFX.run = true;
+  const step = () => {
+    const cvs = [...document.querySelectorAll('canvas[data-fxpv]')].filter(cv => cv.isConnected && cv.offsetParent);
+    if (!cvs.length) { PVFX.run = false; PVFX.parts.clear(); return; }
+    PVFX.t++;
+    for (const cv of cvs) {
+      const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+      if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+      const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0);
+      let arr = PVFX.parts.get(cv); if (!arr) { arr = []; PVFX.parts.set(cv, arr); }
+      const kind = cv.dataset.fxpv, col = cv.dataset.col || '#ffd761';
+      if (PVFX.t % (kind === 'rikka' ? 26 : 14) === 0) {
+        const x = W * (0.25 + Math.random() * 0.45), y = H * (0.6 + Math.random() * 0.2);
+        if (kind === 'rikka') { arr.push({ fx2: 'bloom', x, y, vx: 0.12 + Math.random() * 0.15, vy: -(0.25 + Math.random() * 0.2), life: 0, max: 60, size: 6 + Math.random() * 2, color: pickOf(SNOW), rot: Math.random() * 3, spin: 0.03 }); for (let i = 0; i < 3; i++) { const a = -Math.PI / 3 + (Math.random() - 0.5) * 1.4; arr.push({ fx2: 'dot', x, y, vx: Math.cos(a) * 0.6, vy: Math.sin(a) * 0.6, life: 0, max: 26, size: 0.9, color: pickOf(SNOW) }); } }
+        else burstBokeh(x, y + 10, false, col, arr), (Math.random() < 0.6 && burstBokeh(x + 10, y + 12, false, col, arr));
+      }
+      c.clearRect(0, 0, W, H); c.globalCompositeOperation = 'lighter';
+      for (let i = arr.length - 1; i >= 0; i--) { const p = arr[i]; p.life++; const t = p.life / p.max; if (t >= 1) { arr.splice(i, 1); continue; } drawFx2(c, p, t); }
+      c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+    }
+    if (reduceMotion) { PVFX.run = false; return; }
+    requestAnimationFrame(step);
+  };
+  if (reduceMotion) { for (let i = 0; i < 40; i++) { PVFX.run = true; step(); } return; }
+  requestAnimationFrame(step);
+}
+
 /* ---------- shop ---------- */
 function renderShop() {
   const p = P(); const cat = S.shopCat;
   document.querySelectorAll('#shopSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.cat === cat));
+  if (cat === 'code') return renderCodeTab();   // 1.2.11: 合言葉
   // v1.1.24: the shop lists the designs cheapest first within each group (the cover window keeps the order they were added)
   let list = catalog(cat);
   if (cat === 'cover') { const gi = g => list.findIndex(x => x.grp === g); list = list.slice().sort((a, b) => gi(a.grp) - gi(b.grp) || (a.gift ? 1 : 0) - (b.gift ? 1 : 0) || a.price - b.price); }
   const owned = p.owned[cat];
   list = list.filter(it => !it.hidden || owned.includes(it.id));   // v1.2.7: 隠しモンスターは、あらわれるまで棚に出さない
-  $('#shopHint').textContent = { cover: '買った装丁は、書斎の作品ページで背表紙を' + (IS_ANDROID ? '長押し' : 'クリック') + 'すると選べます。', slime: '選んだ討伐対象が毎日あらわれます。設定で「持っているものから毎日ランダム」にもできます。', bgm: '「▶ 試聴」で20秒ほど聞けます。買った曲を選んで、上の「♪ BGM」で再生します。', spark: '打つたびに散る火花の色です。ゾーンに入ると、選んだ色にほかの色が混ざって華やかになります。', script: '本棚をシェアするときに、題を伏せる字です。作品ページの「本棚シェア」で、作品ごとに選べます。異世界文字は初めから使えます。' }[cat];
+  $('#shopHint').textContent = { cover: '買った装丁は、書斎の作品ページで背表紙を' + (IS_ANDROID ? '長押し' : 'クリック') + 'すると選べます。', slime: '選んだ討伐対象が毎日あらわれます。設定で「持っているものから毎日ランダム」にもできます。', bgm: '「▶ 試聴」で20秒ほど聞けます。買った曲を選んで、上の「♪ BGM」で再生します。', spark: '打つたびに散る火花を選べます。「火花の色」は色を、「秘術」は火花の形を変えます。', script: '本棚をシェアするときに、題を伏せる字です。作品ページの「本棚シェア」で、作品ごとに選べます。異世界文字は初めから使えます。' }[cat];
   let grp = null;
   $('#goods').innerHTML = list.map(it => {
     const head = it.grp && it.grp !== grp && GROUPS[it.grp] ? `<div class="grp-h"><h3>${GROUPS[it.grp][0]}</h3><span class="muted small">${GROUPS[it.grp][1]}</span></div>` : ''; grp = it.grp;
     const own = owned.includes(it.id); const on = cat === 'cover' ? false : p.equipped[cat] === it.id;
+    if (cat === 'spark' && (it.special || it.opt)) return head + sparkCard(it, own, on);   // 1.2.11: 六花・魔道の極み
     let pv = '';
     if (cat === 'cover') pv = it.spBrk ? spineHTML(it.id, it.name, 34, 88, it.spBrk, 'center').replace('class="spine ', 'class="spine sp-mid ') : spineHTML(it.id, it.name, 34, 88);   // spBrk: a long name split into centred columns, set in the middle of the spine, in the shop (1.2.0)
     else if (cat === 'slime') pv = `<canvas width="96" height="72" data-sl="${it.id}"${isMonster(it.id) ? ' class="mon"' : ''}></canvas>`;
@@ -3635,12 +3795,52 @@ function renderShop() {
   $('#goods').querySelectorAll('[data-eq]').forEach(b => b.addEventListener('click', () => equip(cat, b.dataset.eq)));
   $('#goods').querySelectorAll('[data-pv]').forEach(b => b.addEventListener('click', () => PV.id === b.dataset.pv ? PV.stop() : PV.start(b.dataset.pv)));
   $('#goods').querySelectorAll('[data-suc]').forEach(g => g.addEventListener('click', e => { if (!e.target.closest('button')) sucDescDlg(); }));   // v1.2.7: カードを押すと説明の全文
+  $('#goods').querySelectorAll('[data-sw]').forEach(b => b.addEventListener('click', () => { const q = P(); q.equipped.madou = !q.equipped.madou; saveProgress(true); renderShop(); toast(q.equipped.madou ? '魔道の極み：スイッチを入れました' : '魔道の極み：スイッチを切りました'); }));
+  if (cat === 'spark') pvFxStart();
+}
+// 1.2.11: 六花（冬季限定）と魔道の極み（スイッチ）のカード。商店の「エフェクト」の欄の見出し「秘術」に並ぶ
+function sparkCard(it, own, on) {
+  const p = P(), cur = SPARKS.find(s => s.id === p.equipped.spark) || SPARKS[0];
+  const buyBtn = `<button class="btn sm gold" data-buy="${it.id}" ${p.coins < it.price ? 'disabled' : ''}><span class="coin"></span> ${fmt(it.price)}で買う</button>`;
+  const price = `<div class="pr">${own ? '' : `<span class="coin"></span>${fmt(it.price)}`}</div>`;
+  if (it.special) {
+    const w = winterInfo(), off = it.season && !w.on && !own;
+    const pv = `<canvas class="fxpv" data-fxpv="rikka" aria-hidden="true"></canvas>`;
+    const act = own ? (on ? `<span class="small" style="color:var(--gold)">使用中</span>` : `<button class="btn sm" data-eq="${it.id}">使う</button>`) : off ? `<span class="wait-tag">冬になると買えます</span>` : buyBtn;
+    return `<div class="good ${on ? 'on' : ''}${off ? ' off' : ''}"><div class="pv">${pv}</div><div class="nm">${esc(it.name)}</div>${it.season ? '<span class="season-tag">冬季限定</span>' : ''}<div class="muted small">${esc(it.desc)}</div>${it.season && !own ? `<div class="season-when">${w.label}</div>` : ''}${price}${act}</div>`;
+  }
+  const tu = trialUntil(it.id), trial = !own && tu > Date.now(), have = own || trial, sw = !!p.equipped.madou && have, blocked = !!cur.special;
+  const pv = `<canvas class="fxpv" data-fxpv="madou" data-col="${cur.special ? '#ffd761' : cur.c}" aria-hidden="true"></canvas>`;
+  const swBtn = have ? `<button class="btn sm sw-btn" data-sw aria-pressed="${sw}" ${blocked ? 'disabled' : ''}>スイッチ：${sw ? 'オン' : 'オフ'}</button>` : '';
+  const note = blocked && have ? `<div class="muted small">${esc(cur.name)}のあいだは効きません</div>` : trial ? `<div class="season-when">お試し中（${fmtMD(tu)}まで）</div>` : '';
+  return `<div class="good ${sw && !blocked ? 'on' : ''}"><div class="pv">${pv}</div><div class="nm">${esc(it.name)}</div><div class="muted small">${esc(it.desc)}</div>${note}${price}<div class="sw-row">${swBtn}${own ? '' : buyBtn}</div></div>`;
+}
+// 1.2.11: 合言葉の欄
+function renderCodeTab() {
+  const p = P(), used = p.codes || {};
+  $('#shopHint').textContent = 'アップデートの調整に協力してくれた人に配っている合言葉を、ここに入れると受け取れます。';
+  const got = CODES.filter(c => used[c.h]).map(c => { const it = SPARKS.find(s => s.id === c.trial), u = Number(used[c.h]) + c.days * 864e5;
+    return `<li><b>${esc(it ? it.name : c.trial)}</b>（お試し${c.days}日）　${u > Date.now() ? fmtMD(u) + 'まで' : '<span class="muted">期間が終わりました</span>'}</li>`; }).join('');
+  $('#goods').innerHTML = `<div class="code-box"><h3>合言葉</h3><p class="muted small">もらった合言葉を入れて「受け取る」を押してください。</p>
+    <div class="code-row"><input class="input" id="codeIn" placeholder="合言葉" autocomplete="off" spellcheck="false" aria-label="合言葉"><button class="btn gold" id="codeGo">受け取る</button></div>
+    <p class="code-msg small" id="codeMsg" role="status"></p>${got ? `<div class="code-got"><div class="muted small">受け取ったもの</div><ul>${got}</ul></div>` : ''}</div>`;
+  const go = async () => {
+    const r = await redeemCode($('#codeIn').value);
+    if (!r.ok) { $('#codeMsg').textContent = r.msg; return; }
+    const it = SPARKS.find(s => s.id === r.c.trial), u = trialUntil(r.c.trial);
+    renderHeader(); renderShop();
+    openDlg(`<div class="dlg"><h3>合言葉を受け取りました</h3><p style="margin:0 0 10px">${esc(r.c.msg)}</p><p class="muted small" style="margin:0">${esc(it ? it.name : '')}：${fmtMD(u)}まで</p><div class="row"><span class="spacer"></span><button class="btn gold" data-close>とじる</button></div></div>`);
+  };
+  $('#codeGo').addEventListener('click', go);
+  $('#codeIn').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) go(); });
 }
 document.querySelectorAll('#shopSeg button').forEach(b => b.addEventListener('click', () => { S.shopCat = b.dataset.cat; renderShop(); }));
 function buy(cat, id) {
   const p = P(); const list = catalog(cat); const it = list.find(x => x.id === id);
   if (!it || it.gift || p.coins < it.price || p.owned[cat].includes(id)) return;
+  if (it.season && !seasonOn(it)) return;   // 1.2.11: 冬季限定は冬のあいだだけ
   p.coins -= it.price; p.owned[cat] = [...p.owned[cat], id];
+  if (cat === 'spark' && it.opt) p.equipped.madou = true;   // 1.2.11: 買ったらスイッチを入れておく
   if (cat === 'slime' && FOES.some(f => f.id === id)) p.foeBought = { ...(p.foeBought || {}), [id]: dayKey() };   // v1.2.6: 買ったばかりの子は出やすく
   saveProgress(true);
   renderHeader(); renderShop(); toast(it.name + 'を手に入れました');
@@ -3926,6 +4126,8 @@ function mergeProgress(local, incoming) {
   if (o.suc) { m.suc = { ...(m.suc || {}) }; for (const [k, r] of Object.entries(o.suc)) if (Array.isArray(r) && (!m.suc[k] || (Number(r[2]) || 0) > (Number(m.suc[k][2]) || 0))) m.suc[k] = r; }
   if (o.sucArr && o.sucArr.day) { if (!m.sucArr || !m.sucArr.day || o.sucArr.day < m.sucArr.day) m.sucArr = { day: o.sucArr.day, seen: !!(o.sucArr.seen || (m.sucArr && m.sucArr.seen)) }; else if (o.sucArr.seen) m.sucArr = { ...m.sucArr, seen: true }; }
   if (o.sucChk && (!m.sucChk || o.sucChk > m.sucChk)) m.sucChk = o.sucChk;
+  // 1.2.11: 合言葉は受け取った時刻の早い方（2台で入れても期間は延びない）
+  if (o.codes) { m.codes = { ...(m.codes || {}) }; for (const [h, t] of Object.entries(o.codes)) if (t && (!m.codes[h] || t < m.codes[h])) m.codes[h] = t; }
   const sum = obj => Object.values(obj).reduce((a, b) => a + (Number(b) || 0), 0);
   const earned = sum(m.kills) + sum(m.loginRewards) + sum(m.levelRewards);
   const spent = CATS.reduce((a, cat) => a + m.owned[cat].reduce((s, id) => s + priceOf(cat, id), 0), 0);
