@@ -2207,7 +2207,7 @@ function castCancel() {
 const castFlush = () => { if (CAST.pending) castFire(); };
 document.addEventListener('visibilitychange', () => { if (document.hidden) castFlush(); });
 addEventListener('pagehide', castFlush); addEventListener('beforeunload', castFlush);
-edText.addEventListener('input', e => { if (!loaded.key) return; if (PM.on) { pmTouched(); srRefreshSoon(); return; } if (srMuted(e)) { markDirty(); baseLen = countChars(edText.value); setCount(); srRefreshSoon(); sucEdit(false); return; } srRefreshSoon(); markDirty(); zoneTouch(); queueSpark(/^delete/.test(e.inputType || '') ? 'heal' : 'magic'); if (e.isComposing) return; credit(e.inputType); });
+edText.addEventListener('input', e => { if (!loaded.key) return; if (PM.on) { pmTouched(); srRefreshSoon(); return; } if (srMuted(e)) { markDirty(); baseLen = countChars(edText.value); setCount(); srRefreshSoon(); sucEdit(false); return; } srRefreshSoon(); markDirty(); zoneTouch(); keepSoon(); queueSpark(/^delete/.test(e.inputType || '') ? 'heal' : 'magic'); if (e.isComposing) return; credit(e.inputType); });
 edText.addEventListener('compositionend', () => { if (!PM.on) credit('compositionend'); });
 function saveChapter() {
   clearTimeout(saveT);
@@ -3552,7 +3552,22 @@ function fitFx() {
   }
   fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
-new ResizeObserver(fitFx).observe(edText);
+new ResizeObserver(() => { requestAnimationFrame(fitPad); fitFx(); }).observe(edText, { box: 'border-box' });   // border-box：下の余白を変えても知らせが繰り返されないように
+// 1.2.11（PC）: 最後の行まで書いても、下に余白を残してスクロールできるようにする。打っているあいだは、キャレットの下に窓の下端まで KEEP_PX だけ空ける
+// （キャレットが欄の一番下にあると、日本語入力の予測変換の窓が上に出て火花を隠してしまうため。鱗雲さんの要望。窓は候補5つで約290px。
+//  鱗雲さんがデモで試して 240px で足りた）。割合でなくピクセルで決めるのは、文字の大きさや窓の大きさが変わっても窓の出る場所が変わらないように。
+//  とても小さい窓では、キャレットを欄の上から3割より上には上げない。スマホはキーボードの上に候補が出るので今まで通り。
+const KEEP_PX = 240;
+function keepLim() { const top = edText.getBoundingClientRect().top; return Math.max(edText.clientHeight * 0.3, Math.min(edText.clientHeight - 30, window.innerHeight - top - KEEP_PX)); }
+function fitPad() { if (IS_ANDROID || !edText.offsetParent) return; const pb = Math.max(40, Math.round(edText.clientHeight - keepLim())) + 'px'; if (edText.style.paddingBottom !== pb) edText.style.paddingBottom = pb; }
+window.addEventListener('resize', () => fitPad());
+let keepQ = false;
+function keepSoon() { if (IS_ANDROID || keepQ) return; keepQ = true; requestAnimationFrame(() => { keepQ = false; try { fitPad(); keepCaret(); } catch (e) {} }); }
+function keepCaret() {
+  if (IS_ANDROID || PM.on || document.activeElement !== edText) return;
+  const lim = keepLim(), y = caretPoint().y;
+  if (y > lim) edText.scrollTop += Math.round(y - lim);
+}
 const sparks = []; let fxRunning = false, sparkQueued = null;
 const HEAL = ['#8fd19a', '#c9f5d1'];
 function queueSpark(kind) {
@@ -3611,7 +3626,9 @@ function fxStep() {
   c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
   if (sparks.length) requestAnimationFrame(fxStep); else { fxRunning = false; c.clearRect(0, 0, fxCanvas.width, fxCanvas.height); }
 }
-edText.addEventListener('scroll', () => { if (!sparks.length) return; sparks.length = 0; });
+// 1.2.11: スクロールしたら火花も一緒に動かす（前は消していた）。大きく飛んだときだけ消す
+let fxLastTop = 0;
+edText.addEventListener('scroll', () => { const d = edText.scrollTop - fxLastTop; fxLastTop = edText.scrollTop; if (!sparks.length) return; if (Math.abs(d) > 300) { sparks.length = 0; return; } for (const p of sparks) p.y -= d; });
 
 /* ---------- 1.2.11: 六花（雪の結晶）・魔道の極み（光の玉）・冬季限定・合言葉 ---------- */
 const SNOW = ['#f4f9ff', '#d6ebff', '#bfe0ff'], SNOW_ZONE = ['#ffffff', '#bfe0ff', '#9fe7ff', '#d9d2ff', '#ffe9a8'];
