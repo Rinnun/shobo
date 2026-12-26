@@ -756,45 +756,59 @@ const mini = new SlimeView($('#miniSlime')), big = new SlimeView($('#bigSlime'))
 const P = () => S.progress;
 /* ---------- v1.2.7 隠しモンスター「夢魔・サキュバス」（鱗雲さんの案。claude.ai のメモ「蛇喰鷲書房_隠しモンスター_サキュバス」） ----------
    隠し要素なので README・設定の「使い方」には書かない。
-   ・棲みつきポイント：自分で打った言葉だけを数える（取り込み・よそからの貼り付け・検索と置き換えは数えない。書房の中で切り取った・コピーした文を貼るのは数える）。
-     はっきりした言葉は1点、ふつうの小説にも出る言葉は0.2点（1作品で30点まで）、決まった言い回し（舌打ちなど）は先に取り除く。
-     ルビは1語として、親文字とふりがなの点の高い方を1回だけ。カタカナとひらがなは同じものとして数える。
-   ・字数やレベルと違い、消すと減る（打つたびにその章の点を前と後で比べて、増えた分を足し、減った分を引く。章ごとに0より下にならない）。
-   ・記録は progress.suc {"作品/章": [はっきりした言葉の数, ふつうの言葉の数, 時刻]}。同期は章ごとに新しい方。今ある章の分だけ数えるので、
-     章を消せば減り、戻せば戻る。章・作品の名前を変えたら記録も移す。
+   v1.2.12：数え方を作り直した（「濃い場面を何字書いたか」で測る）。1.2.7〜1.2.11 の「言葉1点・0.2点」の数え方は、
+   直接的な言葉を使わない婉曲な文体だと何本書いても出ない（見本で10点ほど）とわかったため。鱗雲さんの見本7本＋お気に入り1本で決めた。
+   ・濃い場面の見つけ方：「判定に使う言葉」（はっきりした言葉と体の言葉。唇・舌・肌・濡れるなどの口・雰囲気の言葉は入れない）を探し、
+     ある言葉の前後1,000字に判定に使う言葉が5つ以上あれば、その言葉の前後250字を濃い場面とする（重なればつなぐ）。
+   ・棲みつきポイント＝濃い場面の字数÷100。1作品で150点（濃い場面15,000字）。見本：本番あり66〜70点、お気に入り101点、口での行為91点、
+     本番なし40点、お風呂10点、キス0点、引っかけ（戦闘・診察・解剖など）0〜6点。
+   ・数える前に：決まった言い回し（舌打ち・消化器官・ダンジョンの最奥など）を取り除く、ルビは親文字とふりがなを並べる、
+     空白と空行は詰める、カタカナはひらがなにそろえる。
+   ・自分で打った分だけ：打つたびに開いている章の濃い場面の字数を前と後で比べ、増えたら足し、減ったら引く（字数・レベルと違って消すと減る）。
+     よそからの貼り付け・取り込み・検索と置き換えは数えない。書房の中で切り取った・コピーした文をそのまま貼るのは数える（SUCE.clip）。
+   ・記録は progress.sucD {"作品/章": [濃い場面の字数, 時刻]}。章ごとに0より下にならない。同期は章ごとに新しい方。今ある章の分だけ数えるので、
+     章を消せば減り、戻せば戻る。章・作品の名前を変えたり章を別の本へ移したりしたら記録も移す。1.2.11 までの記録 progress.suc は使わない（残してあるだけ）。
    ・どれか1作品で150点になると、次に「今日の討伐対象」を決めるときに突然あらわれて持ち物に加わる（progress.sucArr {day, seen}）。初めてのときだけお知らせ。
    ・あらわれたあとは持ち物から消えない。どの作品も150点を下回ると、ふて寝の絵になる（お知らせはしない。商店のカードの説明も変わる）。
      v1.2.8: ふて寝のあいだは、倒しても布団の絵のまま（読書はしない）。
-   ・言葉の一覧は公開のリポジトリでそのまま読めないよう、かき混ぜて入れてある（中身は pc-tools/monster-art/succubus/ の README に書いた場所）。 */
-const SUC_ID = 'succubus', SUC_NEED = 150, SUC_LIGHT = 0.2, SUC_LIGHT_CAP = 30;
+   ・言葉の一覧は公開のリポジトリでそのまま読めないよう、かき混ぜて入れてある（中身は pc-tools/monster-art/succubus/suc_words.json、作り方は同じ場所の README）。 */
+const SUC_ID = 'succubus', SUC_NEED = 150, SUC_WIN = 1000, SUC_MIN = 5, SUC_PAD = 250;
 const SUC_DESC = '近頃、書房の周辺に棲みついた夢魔。\n人の欲を糧とし、夜な夜な物書きの枕元に現れる。\nどうやら、この書房にはよほど良質な餌があるらしい。';
-const SUC_W = (() => { try { const b = atob('E0cKS1EuS5PYwI7h10dOS4/M2p7H5UpFSoHb2oPJw1VNUYHw2I3u50lZS574w47J0EdOS4Ls2ZL19EpFSoz72YL2wVVNUY7pz4D7wUlZS5DG647g6EdOS4zS8Z7i20pFSoPjzI/N8VVNUYzT6IzCxElZS5D1xI7J0UdOS4zo15PZy0pFSo3+9Y7W01VNUYDr4YPB+0lZS5/j+oDl5kdOS4P34J/rzkpFSo3o2IP/xlVNUY/O8I3B60lZS5DG643970dOS47f85/j+kpFSoPVwo3V0VVNUY7p+oDe3ElZS5Hl6I7f2kdOS43CwpHRx0pFSoLQ143D21VNUY3Z7ILQ10lZS5LN/43K2EdOS43CwpTj+kpFSoPVwoLoyFVNUY7q7YHY4klZS5Tg+Yvoy4bj2Ij07VVNUYvrx4bhw4j24ZTi2Yvr0UdOS4j285Ti+Ivr0UdOS4j23ZTj0ovrxobh40lZS5Tg0ovr+4bj1ElZS5TgzYvr+4bj+klZS5Tg0ovr+4bj+klZS5Tg+YvoyYbg+oj01FVNUYHE/ILc7ElZS5PZ84/gwUdOS4j3zZTi8ovqyobh7UlZS5Tg+Yvo1obg+oj0+lVNUYDvy0dOS47Q2p74w0pFSo3+9Yzc3VVNUYDr4YDB00lZS5LW24zQ20dOS4j30pTi8Ivrx4bg0ElZS5Ti5ovrz4bhwEkoRVUNUVIySoD27klZS5/p/0pFSoDy+Y30xlVNUYDr5EdOS4LT/5DM+EpFSozs/4LfwVVNUY3Nwo3n1klZS5Ln9oDs10dOS476ypTg1ovo+UdOS476ypPa64vo+UdOS437zJLxyEpFSoPm8o3nwlVNUY/98ID78oj01lVNUY3/8EdOS4z0wpDk1EpFSoL01UlZS5/02kpFSo3q+UlZS5He0kpFSoLX34LV61VNUY7l14DnzElZS5D4zo7W6UdOS47E0JDK+EpFSo3o2I7J6FVNUY/C10dOS4788pD6x0o0REcaS1EuS5/p/47g+4bjyElZS5/p/4HV+0dOS4/P5ZH/6YDh5EdOS47J6J/p/0pFSo3q5Y39z1VNUYDh5IDn4Y/N4JLOy0pFSoD27oj3+5L46EpFSoPdyIj35Z/A0EpFSozRzIP35VVNUYDr5IDN+0lZS5LQwoDr5EdOS47p2Z/j/0pFSoHY043F/pTg3Y/c3ozC60lZS5DUxYHJ6oP+9klZS57m0Ivr4oLJ1klZS57m0I/C10dOS4z8wJLYwYvo/4LJ1klZS5DKzI/C0UdOS4Pw0JTg2IzR6ILrwElZS5/iy4vow4Ha6Yz8wFVNUYvq/Ybgzoj2wJTiz4vqwkdOS47j8ZHg3EpFSoP214PgwFVNUY7l14DnzI3Y5VU8Dg=='), k = 'hebikuiwashi', u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i) ^ k.charCodeAt(i % k.length); return JSON.parse(new TextDecoder().decode(u)); } catch (e) { return { h: [], l: [], x: [] }; } })();
+const SUC_W = (() => { try { const b = atob('E0cVS1EuS5PYwI7h10dOS4/M2p7H5UpFSoHb2oPJw1VNUYHw2I3u50lZS574w47J0EdOS4Ls2ZL19EpFSoz72YL2wVVNUY7pz4D7wUlZS5DG647g6EdOS4zS8Z7i20pFSoPjzI/N8VVNUYzT6IzCxElZS5D1xI7J0UdOS4zo15PZy0pFSo3+9Y7W01VNUYDr4YPB+0lZS5/j+oDl5kdOS4P34J/rzkpFSo3o2IP/xlVNUY/O8I3B60lZS5DG643970dOS47f85/j+kpFSoPVwo3V0VVNUY7p+oDe3ElZS5Hl6I7f2kdOS43CwpHRx0pFSoLQ143D21VNUY3Z7ILQ10lZS5LN/43K2EdOS43CwpTj+kpFSoPVwoLoyFVNUY7q7YHY4klZS5Tg+Yvoy4bj2Ij07VVNUYvrx4bhw4j24ZTi2Yvr0UdOS4j285Ti+Ivr0UdOS4j23ZTj0ovrxobh40lZS5Tg0ovr+4bj1ElZS5TgzYvr+4bj+klZS5Tg0ovr+4bj+klZS5Tg+YvoyYbg+oj01FVNUYHE/ILc7ElZS5PZ84/gwUdOS4j3zZTi8ovqyobh7UlZS5Tg+Yvo1obg+oj0+lVNUYDvy0dOS47Q2p74w0pFSo3+9Yzc3VVNUYDr4YDB00lZS5LW24zQ20dOS4j30pTi8Ivrx4bg0ElZS5Ti5ovrz4bhwElZS5Lq8IDc30dOS4zS8Z/Q9UpFSo3g4Ij02pTj+kpFSo3g4IP/2FVNUYDm4oz06UlZS57px43my0dOS47l+ZDTzUpFSobg0Ij285Ti2Ivq9kdOS4j3wpTi2YHP/kdOS4765ZPZ60pFSoDt5YPy6VVNUY3Nwo3n1klZS5Ln9oDs10dOS43x8pHz2EpFSoD08UlZS5Dg2I/sz0dOS4zj1VVNUY/c3ozC60lZS5HtzI3szUdOS4zs1JHe8kpFSoDT0Ize4lVNUYDj2YDe6ElZS5DKzEpFSoDr8ozu3VVNUY3wwIDM8UlZS5Tjyovqwobh6oj24VVNUY716IDHzElZS5DU44354IzhwUlZS5HS24vo5o3c1UlZS5Pe7oDE34PU20lZS5/iy4voxobj3Ij05pTj+ovo10dOS4P20ZTg3YHJ6kdOS4Px85Tg3YzS8Ibj+I3V0FVNUYDs14bjx4/O8ZTg4o7J0UdOS4/N4pD880pFSo3H90lZS5DL8oDc30dOS47Y+ZLP3Uo0REcaS1EuS5/p/47g+4bjyElZS5/p/4HV+0dOS4/P5ZH/6YDh5EdOS47J6J/p/0pFSo3q5Y39z1VNUYDh5IDn4Y/N4JLOy0pFSoD27oj3+5L46EpFSoPdyIj35Z/A0EpFSozRzIP35VVNUYDr5IDN+0lZS5LQwoDr5EdOS47p2Z/j/0pFSoHY043F/pTg3Y/c3ozC60lZS5DUxYHJ6oP+9klZS57m0Ivr4oLJ1klZS57m0I/C10dOS4z8wJLYwYvo/4LJ1klZS5DKzI/C0UdOS4Pw0JTg2IzR6ILrwElZS5/iy4vow4Ha6Yz8wFVNUYvq/Ybgzoj2wJTiz4vqwkdOS47j8ZHg3EpFSoP214PgwFVNUY7l14DnzI3Y5VVNUY7f4IDu/47swZLP60pFSoPm9oPT85L4243H8EdOS4zs05LCw43wwIDM8UlZS5Lwz4350ID7wY7b8VVNUYvr0Ybhw4j26pTi+4voxoDnzIj0ypTg7EpFSobh6Yj22pTjy4vqz4bh2oj0x5H9843MzUdOS43B95DL7IvoxoP+6Y7QzFVNUYHo0o3VyIj0x5H9843MzUdOS47HwJTg3Y/D6Y3X3klZS57L24voxoLI6IPA3lU8Dg=='), k = 'hebikuiwashi', u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i) ^ k.charCodeAt(i % k.length); return JSON.parse(new TextDecoder().decode(u)); } catch (e) { return { w: [], x: [] }; } })();
 const kanaH = t => String(t).replace(/[\u30a1-\u30f6]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60));
-const sucRe = list => list.length ? new RegExp(list.map(kanaH).sort((a, b) => b.length - a.length).map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'g') : null;
-const SUC_H = sucRe(SUC_W.h), SUC_L = sucRe(SUC_W.l), SUC_X = sucRe(SUC_W.x);
-function sucRaw(t) { t = kanaH(t); if (SUC_X) t = t.replace(SUC_X, '\u0000'); const n = re => re ? (t.match(re) || []).length : 0; return [n(SUC_H), n(SUC_L)]; }
-const sucVal = c => c[0] + c[1] * SUC_LIGHT;
-// 文章の [はっきりした言葉の数, ふつうの言葉の数]。ルビは1語（親文字とふりがなの高い方）
+const sucRe = list => (list && list.length) ? new RegExp(list.map(kanaH).sort((a, b) => b.length - a.length).map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'g') : null;
+const SUC_RE = sucRe(SUC_W.w), SUC_X = sucRe(SUC_W.x);
+// 文章の濃い場面の字数
 function sucScore(text) {
-  let h = 0, l = 0;
-  const rest = String(text || '').replace(rubyRe(), (...a) => { const [b, r] = rubyParts(a); const cb = sucRaw(b), cr = sucRaw(r), c = sucVal(cb) >= sucVal(cr) ? cb : cr; h += c[0]; l += c[1]; return '\u0000'; });
-  const c = sucRaw(rest); return [h + c[0], l + c[1]];
+  let t = String(text || '').replace(rubyRe(), (...a) => { const [b, r] = rubyParts(a); return b + r; }).replace(/<br\s*\/?>/gi, '').replace(/[ \t\u3000]/g, '').replace(/\n+/g, '\n');
+  t = kanaH(t); if (SUC_X) t = t.replace(SUC_X, m => '\u0000'.repeat(m.length));
+  if (!SUC_RE) return 0;
+  const pos = []; SUC_RE.lastIndex = 0; let m; while ((m = SUC_RE.exec(t))) pos.push(m.index);
+  let lo = 0, hi = 0, total = 0, cs = 0, ce = 0;
+  for (const q of pos) {
+    while (pos[lo] < q - SUC_WIN) lo++;
+    while (hi < pos.length && pos[hi] <= q + SUC_WIN) hi++;
+    if (hi - lo < SUC_MIN) continue;
+    const s0 = Math.max(0, q - SUC_PAD), e0 = Math.min(t.length, q + SUC_PAD);
+    if (s0 > ce) { total += ce - cs; cs = s0; ce = e0; } else if (e0 > ce) ce = e0;
+  }
+  return total + ce - cs;
 }
 const sucKey = (wid, cid) => wid + '/' + cid;
-function sucAdd(wid, cid, dh, dl) {
-  const p = P(); if (!p || !wid || !cid || (!dh && !dl)) return;
-  const k = sucKey(wid, cid), r = (p.suc || {})[k] || [0, 0, 0];
-  p.suc = { ...(p.suc || {}), [k]: [Math.max(0, r[0] + dh), Math.max(0, r[1] + dl), Date.now()] }; saveProgress();
+function sucAdd(wid, cid, d) {
+  const p = P(); if (!p || !wid || !cid || !d) return;
+  const k = sucKey(wid, cid), r = (p.sucD || {})[k] || [0, 0];
+  p.sucD = { ...(p.sucD || {}), [k]: [Math.max(0, r[0] + d), Date.now()] }; saveProgress();
 }
-function sucMove(from, to) {   // 章・作品の名前を変えたとき（from・to は "作品/章" か "作品/"）
-  const p = P(); if (!p || !p.suc || from === to) return; let moved = false; const o = {};
-  for (const [k, r] of Object.entries(p.suc)) { if (k === from || (from.endsWith('/') && k.startsWith(from))) { o[to + k.slice(from.length)] = [r[0], r[1], Date.now()]; o[k] = [0, 0, Date.now()]; moved = true; } else if (!(k in o)) o[k] = r; }
-  if (moved) { p.suc = o; saveProgress(); }
+function sucMove(from, to) {   // 章・作品の名前を変えたとき・章を別の本へ移したとき（from・to は "作品/章" か "作品/"）
+  const p = P(); if (!p || !p.sucD || from === to) return; let moved = false; const o = {};
+  for (const [k, r] of Object.entries(p.sucD)) { if (k === from || (from.endsWith('/') && k.startsWith(from))) { o[to + k.slice(from.length)] = [r[0], Date.now()]; o[k] = [0, Date.now()]; moved = true; } else if (!(k in o)) o[k] = r; }
+  if (moved) { p.sucD = o; saveProgress(); }
 }
 function sucWorkPts(w) {
-  const p = P(); if (!p || !p.suc || !w) return 0; let h = 0, l = 0;
-  for (const c of [...(w.chapters || []), ...(w.hidden || [])]) { const r = p.suc[sucKey(w.id, c.id)]; if (r) { h += r[0]; l += r[1]; } }
-  return h + Math.min(l * SUC_LIGHT, SUC_LIGHT_CAP);
+  const p = P(); if (!p || !p.sucD || !w) return 0; let n = 0;
+  for (const c of [...(w.chapters || []), ...(w.hidden || [])]) { const r = p.sucD[sucKey(w.id, c.id)]; if (r) n += r[0]; }
+  return n / 100;
 }
 const sucMax = () => Math.max(0, ...(S.works || []).map(sucWorkPts));
 const sucAwake = () => !S.worksReady || sucMax() >= SUC_NEED;   // 本棚を読み込む前は起きている扱い
@@ -822,13 +836,13 @@ function sucDescDlg() {
     d => { const v = new SlimeView(d.querySelector('#cSl'), { static: true }); v.color = SUC_ID; v.draw(0); requestAnimationFrame(() => v.draw(0)); });
 }
 // 執筆画面：開いている章の点を覚えておき、打つたびに比べる
-const SUCE = { key: null, c: [0, 0], clip: '' };
+const SUCE = { key: null, c: 0, clip: '' };
 function sucBase() { SUCE.key = loaded.key; SUCE.c = sucScore(edText.value); }
 function sucEdit(counted) {
   if (!loaded.key || PM.on) return;
   if (SUCE.key !== loaded.key) { sucBase(); return; }
-  const c = sucScore(edText.value), dh = c[0] - SUCE.c[0], dl = c[1] - SUCE.c[1]; SUCE.c = c;
-  if (counted && (dh || dl)) sucAdd(S.curWork, S.curCh, dh, dl);
+  const c = sucScore(edText.value), d = c - SUCE.c; SUCE.c = c;
+  if (counted && d) sucAdd(S.curWork, S.curCh, d);
 }
 const sucClipNorm = t => String(t || '').replace(/\r/g, '');
 // v1.2.6: 「持っているものから毎日ランダム」の選び方（claude.ai のメモ「蛇喰鷲書房_討伐対象の出方」）
@@ -4141,6 +4155,7 @@ function mergeProgress(local, incoming) {
   if (o.foeStart && (!m.foeStart || o.foeStart < m.foeStart)) m.foeStart = o.foeStart;
   // v1.2.7: 棲みつきポイントは章ごとに新しい方。あらわれた日は早い方、お知らせを見たかはどちらかで見ていれば見た
   if (o.suc) { m.suc = { ...(m.suc || {}) }; for (const [k, r] of Object.entries(o.suc)) if (Array.isArray(r) && (!m.suc[k] || (Number(r[2]) || 0) > (Number(m.suc[k][2]) || 0))) m.suc[k] = r; }
+  if (o.sucD) { m.sucD = { ...(m.sucD || {}) }; for (const [k, r] of Object.entries(o.sucD)) if (Array.isArray(r) && (!m.sucD[k] || (Number(r[1]) || 0) > (Number(m.sucD[k][1]) || 0))) m.sucD[k] = r; }   // v1.2.12
   if (o.sucArr && o.sucArr.day) { if (!m.sucArr || !m.sucArr.day || o.sucArr.day < m.sucArr.day) m.sucArr = { day: o.sucArr.day, seen: !!(o.sucArr.seen || (m.sucArr && m.sucArr.seen)) }; else if (o.sucArr.seen) m.sucArr = { ...m.sucArr, seen: true }; }
   if (o.sucChk && (!m.sucChk || o.sucChk > m.sucChk)) m.sucChk = o.sucChk;
   // 1.2.11: 合言葉は受け取った時刻の早い方（2台で入れても期間は延びない）
