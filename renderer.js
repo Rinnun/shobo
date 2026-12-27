@@ -759,16 +759,23 @@ const P = () => S.progress;
    pc-tools/monster-art/succubus/README.txt にある（このファイルはウェブ版として公開されるので、ここには書かない）。 */
 const SUC_ID = 'succubus', SUC_NEED = 150, SUC_WIN = 1000, SUC_MIN = 5, SUC_PAD = 250;
 const SUC_DESC = '近頃、書房の周辺に棲みついた夢魔。\n人の欲を糧とし、夜な夜な物書きの枕元に現れる。\nどうやら、この書房にはよほど良質な餌があるらしい。';
-const SUC_W = (() => { try { const b = atob('E0cVS1EuS5PYwI7h10dOS4/M2p7H5UpFSoHb2oPJw1VNUYHw2I3u50lZS574w47J0EdOS4Ls2ZL19EpFSoz72YL2wVVNUY7pz4D7wUlZS5DG647g6EdOS4zS8Z7i20pFSoPjzI/N8VVNUYzT6IzCxElZS5D1xI7J0UdOS4zo15PZy0pFSo3+9Y7W01VNUYDr4YPB+0lZS5/j+oDl5kdOS4P34J/rzkpFSo3o2IP/xlVNUY/O8I3B60lZS5DG643970dOS47f85/j+kpFSoPVwo3V0VVNUY7p+oDe3ElZS5Hl6I7f2kdOS43CwpHRx0pFSoLQ143D21VNUY3Z7ILQ10lZS5LN/43K2EdOS43CwpTj+kpFSoPVwoLoyFVNUY7q7YHY4klZS5Tg+Yvoy4bj2Ij07VVNUYvrx4bhw4j24ZTi2Yvr0UdOS4j285Ti+Ivr0UdOS4j23ZTj0ovrxobh40lZS5Tg0ovr+4bj1ElZS5TgzYvr+4bj+klZS5Tg0ovr+4bj+klZS5Tg+YvoyYbg+oj01FVNUYHE/ILc7ElZS5PZ84/gwUdOS4j3zZTi8ovqyobh7UlZS5Tg+Yvo1obg+oj0+lVNUYDvy0dOS47Q2p74w0pFSo3+9Yzc3VVNUYDr4YDB00lZS5LW24zQ20dOS4j30pTi8Ivrx4bg0ElZS5Ti5ovrz4bhwElZS5Lq8IDc30dOS4zS8Z/Q9UpFSo3g4Ij02pTj+kpFSo3g4IP/2FVNUYDm4oz06UlZS57px43my0dOS47l+ZDTzUpFSobg0Ij285Ti2Ivq9kdOS4j3wpTi2YHP/kdOS4765ZPZ60pFSoDt5YPy6VVNUY3Nwo3n1klZS5Ln9oDs10dOS43x8pHz2EpFSoD08UlZS5Dg2I/sz0dOS4zj1VVNUY/c3ozC60lZS5HtzI3szUdOS4zs1JHe8kpFSoDT0Ize4lVNUYDj2YDe6ElZS5DKzEpFSoDr8ozu3VVNUY3wwIDM8UlZS5Tjyovqwobh6oj24VVNUY716IDHzElZS5DU44354IzhwUlZS5HS24vo5o3c1UlZS5Pe7oDE34PU20lZS5/iy4voxobj3Ij05pTj+ovo10dOS4P20ZTg3YHJ6kdOS4Px85Tg3YzS8Ibj+I3V0FVNUYDs14bjx4/O8ZTg4o7J0UdOS4/N4pD880pFSo3H90lZS5DL8oDc30dOS47Y+ZLP3Uo0REcaS1EuS5/p/47g+4bjyElZS5/p/4HV+0dOS4/P5ZH/6YDh5EdOS47J6J/p/0pFSo3q5Y39z1VNUYDh5IDn4Y/N4JLOy0pFSoD27oj3+5L46EpFSoPdyIj35Z/A0EpFSozRzIP35VVNUYDr5IDN+0lZS5LQwoDr5EdOS47p2Z/j/0pFSoHY043F/pTg3Y/c3ozC60lZS5DUxYHJ6oP+9klZS57m0Ivr4oLJ1klZS57m0I/C10dOS4z8wJLYwYvo/4LJ1klZS5DKzI/C0UdOS4Pw0JTg2IzR6ILrwElZS5/iy4vow4Ha6Yz8wFVNUYvq/Ybgzoj2wJTiz4vqwkdOS47j8ZHg3EpFSoP214PgwFVNUY7l14DnzI3Y5VVNUY7f4IDu/47swZLP60pFSoPm9oPT85L4243H8EdOS4zs05LCw43wwIDM8UlZS5Lwz4350ID7wY7b8VVNUYvr0Ybhw4j26pTi+4voxoDnzIj0ypTg7EpFSobh6Yj22pTjy4vqz4bh2oj0x5H9843MzUdOS43B95DL7IvoxoP+6Y7QzFVNUYHo0o3VyIj0x5H9843MzUdOS47HwJTg3Y/D6Y3X3klZS57L24voxoLI6IPA3lU8Dg=='), k = 'hebikuiwashi', u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i) ^ k.charCodeAt(i % k.length); return JSON.parse(new TextDecoder().decode(u)); } catch (e) { return { w: [], x: [] }; } })();
+// v1.2.13: 言葉の一覧は版で分ける。SUC_W が今の一覧（版 SUC_VER）。前の版の一覧は、記録を今の一覧に合わせて直すためだけに残す（sucMigrate）。
+const sucBlob = (b64, empty) => { try { const b = atob(b64), k = 'hebikuiwashi', u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i) ^ k.charCodeAt(i % k.length); return JSON.parse(new TextDecoder().decode(u)); } catch (e) { return empty; } };
+const SUC_VER = 2;
+const SUC_W = sucBlob('E0cVS1EuS5PYwI7h10dOS4/M2p7H5UpFSoHb2oPJw1VNUYHw2I3u50lZS574w47J0EdOS4Ls2ZL19EpFSoz72YL2wVVNUY7pz4D7wUlZS5DG647g6EdOS4zS8Z7i20pFSoPjzI/N8VVNUYzT6IzCxElZS5D1xI7J0UdOS4zo15PZy0pFSo3+9Y7W01VNUYDr4YPB+0lZS5/j+oDl5kdOS4P34J/rzkpFSo3o2IP/xlVNUY/O8I3B60lZS5DG643970dOS47f85/j+kpFSoPVwo3V0VVNUY7p+oDe3ElZS5Hl6I7f2kdOS43CwpHRx0pFSoLQ143D21VNUY3Z7ILQ10lZS5LN/43K2EdOS43CwpTj+kpFSoPVwoLoyFVNUY7q7YHY4klZS5Tg+Yvoy4bj2Ij07VVNUYvrx4bhw4j24ZTi2Yvr0UdOS4j285Ti+Ivr0UdOS4j23ZTj0ovrxobh40lZS5Tg0ovr+4bj1ElZS5TgzYvr+4bj+klZS5Tg0ovr+4bj+klZS5Tg+YvoyYbg+oj01FVNUYHE/ILc7ElZS5PZ84/gwUdOS4j3zZTi8ovqyobh7UlZS5Tg+Yvo1obg+oj0+lVNUYDvy0dOS47Q2p74w0pFSo3+9Yzc3VVNUYDr4YDB00lZS5LW24zQ20dOS4j30pTi8Ivrx4bg0ElZS5Ti5ovrz4bhwElZS5Lq8IDc30dOS4zS8Z/Q9UpFSo3g4Ij02pTj+kpFSo3g4IP/2FVNUYDm4oz06UlZS57px43my0dOS47l+ZDTzUpFSobg0Ij285Ti2Ivq9kdOS4j3wpTi2YHP/kdOS4765ZPZ60pFSoDt5YPy6VVNUYvryobh5Yj30FVNUYvryobh4oj2w5TiwIvr2Ibg0ElZS5Tj14vqwYbh94j26JTj2UpFSoz72Y7vy1VNUYzV8oz72UlZS5Tj2Yvq1IbgxYj305Ti00pFSobgw4j2wpTj34vr0YbhyYj30FVNUYvrwobh44j24pTiz0pFSobgxoj22pTi+EpFSoDtyo7h7pLE+ozS/UdOS4j335Tiz4vqyYbh2klZS5/H5Y3OzkdOS4zA35Lh2EpFSoP1wI3J5lVNUY7j1Yzi6ElZS5Ti4ovrzIbh+Ij22lVNUY3V3YD84klZS5Ldxo3UykdOS4j285Ti8Ivq7obgyoj22pTjw0pFSobh9Ij2wpTi8ovrwkdOS4j29pTi7Ivr0oDv6o750FVNUY3jy4Ph7ElZS5PYwozTzEdOS4PJw5LG1UpFSoDl5YPL2FVNUYDW+Y3Ew4zu0ZLG1UpFSoPm8o7nxVVNUYDuwoPn2UlZS5Ho+I7ew0dOS4j30pTiwIvr0obhw0lZS5Ti7Yvq24bg04j2w1VNUYvq+YbgzYj305Ti2UpFSoPr4oj32pTj3kpFSobgw4j245Ti6EpFSobhzYj2w5Ti8ovq20dOS4j2zZTi2Yvq9obh2klZS5DV04DryUdOS4j0/pTg4Ivr40dOS4j0/pTg4Ivoy0dOS4j0/pTg4Ivr4UdOS4j0/pTg4Ivr5EdOS4j0/pTg4Ivo7EdOS4j0/pTg4Ivo/4bj+klZS5LF2YDs10dOS47z7J/kzEpFSoPm8o3nwlVNUY3/8EdOS4z0wpDk1EpFSoL01UlZS5DUxYHJ6kdOS4351pLk1kpFSoL71I3K6FVNUY3Y0YLJ4klZS5/rwo3V6UdOS4ze1lVNUY3g84L53UlZS5L4243H8EdOS4j30JTi2Yvq64bh4UlZS5H9843MzUdOS4zA+ZLx+4HqwEdOS43GwZTg/YDX1EdOS4/K9J/MxI7f2kdOS4P20ZTg3Yvo3Ybj5oj34JTgzEpFSo3h0Yj0x57B8UpFSo3m84j0x5Pa64vo+YPC0ElZS5/kzIvoxoHZ8Yj0+JHBykpFSoHa4ozo6VVNUYDM9kdOS4zf6J/UxEpFSoDP+Y7bx1VNUY/D7Ibj14j341VNUY/b8I3k9UkoRVUZUVIySo3q5Y38+pTg0kpFSo3q5YLJ+lVNUYzT5IP884P95VVNUY3V6Y3q5UlZS5/p/47hzkdOS4P95ZLk+4zR4YDN0UlZS5L19Ivr+oD78klZS5He0ovr5I3DyklZS57S1oDr5EdOS4P35ZLO4UpFSoDT2IP35VVNUY312I3g5UlZS5PbyY7Z/4bjx4zA357B8UpFSoLX34LV65H97EpFSozlyoj345DKzEpFSozlyoze1lVNUY/gwYDb24j0/pDKzEpFSoLJ1oze0FVNUYDs0Ybjwo/N6ZDo2kpFSo3h0Yj0wpPZ84/gwUdOS4j2/JTj1IvqwYbh1Yj2w1VNUY3/8IPjxklZS5H1zYD8wUdOS4351pLk1o7E5EdOS43D4ZLt5Y3wwIDM8UlZS5Hl7IDP8oD7wY7b8VVNUY/w0oDB2Y7swZLP60pFSoDz1Y7l0ZL4243H8EdOS4j30JTi2Yvq64bh4Yj0x5Lk1ovoy4bj9klZS5Ti84vq24bg0Yj2zpTiwIvoxoP+6Y7QzFVNUY7d9oLI9oj0x5H9843MzUdOS4L005/W0ovoxoP+6Y7QzFVNUY3bwYbjx4zf6J/UxEpFSozIwYj0x5DL8oDc30dOS47F+JTg5Ivo+0dOS4j08JTg4Ivo/4bj+klZS5/Iwovo/4bj+klZS5Hrz4vo/4bj+klZS5LW3Yvo/4bj+kkoFA==', { w: [], x: [] });   // 版2（1.2.13〜）
+const SUC_W1 = sucBlob('E0cVS1EuS5PYwI7h10dOS4/M2p7H5UpFSoHb2oPJw1VNUYHw2I3u50lZS574w47J0EdOS4Ls2ZL19EpFSoz72YL2wVVNUY7pz4D7wUlZS5DG647g6EdOS4zS8Z7i20pFSoPjzI/N8VVNUYzT6IzCxElZS5D1xI7J0UdOS4zo15PZy0pFSo3+9Y7W01VNUYDr4YPB+0lZS5/j+oDl5kdOS4P34J/rzkpFSo3o2IP/xlVNUY/O8I3B60lZS5DG643970dOS47f85/j+kpFSoPVwo3V0VVNUY7p+oDe3ElZS5Hl6I7f2kdOS43CwpHRx0pFSoLQ143D21VNUY3Z7ILQ10lZS5LN/43K2EdOS43CwpTj+kpFSoPVwoLoyFVNUY7q7YHY4klZS5Tg+Yvoy4bj2Ij07VVNUYvrx4bhw4j24ZTi2Yvr0UdOS4j285Ti+Ivr0UdOS4j23ZTj0ovrxobh40lZS5Tg0ovr+4bj1ElZS5TgzYvr+4bj+klZS5Tg0ovr+4bj+klZS5Tg+YvoyYbg+oj01FVNUYHE/ILc7ElZS5PZ84/gwUdOS4j3zZTi8ovqyobh7UlZS5Tg+Yvo1obg+oj0+lVNUYDvy0dOS47Q2p74w0pFSo3+9Yzc3VVNUYDr4YDB00lZS5LW24zQ20dOS4j30pTi8Ivrx4bg0ElZS5Ti5ovrz4bhwElZS5Lq8IDc30dOS4zS8Z/Q9UpFSo3g4Ij02pTj+kpFSo3g4IP/2FVNUYDm4oz06UlZS57px43my0dOS47l+ZDTzUpFSobg0Ij285Ti2Ivq9kdOS4j3wpTi2YHP/kdOS4765ZPZ60pFSoDt5YPy6VVNUY3Nwo3n1klZS5Ln9oDs10dOS43x8pHz2EpFSoD08UlZS5Dg2I/sz0dOS4zj1VVNUY/c3ozC60lZS5HtzI3szUdOS4zs1JHe8kpFSoDT0Ize4lVNUYDj2YDe6ElZS5DKzEpFSoDr8ozu3VVNUY3wwIDM8UlZS5Tjyovqwobh6oj24VVNUY716IDHzElZS5DU44354IzhwUlZS5HS24vo5o3c1UlZS5Pe7oDE34PU20lZS5/iy4voxobj3Ij05pTj+ovo10dOS4P20ZTg3YHJ6kdOS4Px85Tg3YzS8Ibj+I3V0FVNUYDs14bjx4/O8ZTg4o7J0UdOS4/N4pD880pFSo3H90lZS5DL8oDc30dOS47Y+ZLP3Uo0REcaS1EuS5/p/47g+4bjyElZS5/p/4HV+0dOS4/P5ZH/6YDh5EdOS47J6J/p/0pFSo3q5Y39z1VNUYDh5IDn4Y/N4JLOy0pFSoD27oj3+5L46EpFSoPdyIj35Z/A0EpFSozRzIP35VVNUYDr5IDN+0lZS5LQwoDr5EdOS47p2Z/j/0pFSoHY043F/pTg3Y/c3ozC60lZS5DUxYHJ6oP+9klZS57m0Ivr4oLJ1klZS57m0I/C10dOS4z8wJLYwYvo/4LJ1klZS5DKzI/C0UdOS4Pw0JTg2IzR6ILrwElZS5/iy4vow4Ha6Yz8wFVNUYvq/Ybgzoj2wJTiz4vqwkdOS47j8ZHg3EpFSoP214PgwFVNUY7l14DnzI3Y5VVNUY7f4IDu/47swZLP60pFSoPm9oPT85L4243H8EdOS4zs05LCw43wwIDM8UlZS5Lwz4350ID7wY7b8VVNUYvr0Ybhw4j26pTi+4voxoDnzIj0ypTg7EpFSobh6Yj22pTjy4vqz4bh2oj0x5H9843MzUdOS43B95DL7IvoxoP+6Y7QzFVNUYHo0o3VyIj0x5H9843MzUdOS47HwJTg3Y/D6Y3X3klZS57L24voxoLI6IPA3lU8Dg==', { w: [], x: [] });   // 版1（1.2.12）
+const SUC_W0 = sucBlob('E0cKS1EuS5PYwI7h10dOS4/M2p7H5UpFSoHb2oPJw1VNUYHw2I3u50lZS574w47J0EdOS4Ls2ZL19EpFSoz72YL2wVVNUY7pz4D7wUlZS5DG647g6EdOS4zS8Z7i20pFSoPjzI/N8VVNUYzT6IzCxElZS5D1xI7J0UdOS4zo15PZy0pFSo3+9Y7W01VNUYDr4YPB+0lZS5/j+oDl5kdOS4P34J/rzkpFSo3o2IP/xlVNUY/O8I3B60lZS5DG643970dOS47f85/j+kpFSoPVwo3V0VVNUY7p+oDe3ElZS5Hl6I7f2kdOS43CwpHRx0pFSoLQ143D21VNUY3Z7ILQ10lZS5LN/43K2EdOS43CwpTj+kpFSoPVwoLoyFVNUY7q7YHY4klZS5Tg+Yvoy4bj2Ij07VVNUYvrx4bhw4j24ZTi2Yvr0UdOS4j285Ti+Ivr0UdOS4j23ZTj0ovrxobh40lZS5Tg0ovr+4bj1ElZS5TgzYvr+4bj+klZS5Tg0ovr+4bj+klZS5Tg+YvoyYbg+oj01FVNUYHE/ILc7ElZS5PZ84/gwUdOS4j3zZTi8ovqyobh7UlZS5Tg+Yvo1obg+oj0+lVNUYDvy0dOS47Q2p74w0pFSo3+9Yzc3VVNUYDr4YDB00lZS5LW24zQ20dOS4j30pTi8Ivrx4bg0ElZS5Ti5ovrz4bhwEkoRVUNUVIySoD27klZS5/p/0pFSoDy+Y30xlVNUYDr5EdOS4LT/5DM+EpFSozs/4LfwVVNUY3Nwo3n1klZS5Ln9oDs10dOS476ypTg1ovo+UdOS476ypPa64vo+UdOS437zJLxyEpFSoPm8o3nwlVNUY/98ID78oj01lVNUY3/8EdOS4z0wpDk1EpFSoL01UlZS5/02kpFSo3q+UlZS5He0kpFSoLX34LV61VNUY7l14DnzElZS5D4zo7W6UdOS47E0JDK+EpFSo3o2I7J6FVNUY/C10dOS4788pD6x0o0REcaS1EuS5/p/47g+4bjyElZS5/p/4HV+0dOS4/P5ZH/6YDh5EdOS47J6J/p/0pFSo3q5Y39z1VNUYDh5IDn4Y/N4JLOy0pFSoD27oj3+5L46EpFSoPdyIj35Z/A0EpFSozRzIP35VVNUYDr5IDN+0lZS5LQwoDr5EdOS47p2Z/j/0pFSoHY043F/pTg3Y/c3ozC60lZS5DUxYHJ6oP+9klZS57m0Ivr4oLJ1klZS57m0I/C10dOS4z8wJLYwYvo/4LJ1klZS5DKzI/C0UdOS4Pw0JTg2IzR6ILrwElZS5/iy4vow4Ha6Yz8wFVNUYvq/Ybgzoj2wJTiz4vqwkdOS47j8ZHg3EpFSoP214PgwFVNUY7l14DnzI3Y5VU8Dg==', { h: [], l: [], x: [] });   // 1.2.11 まで（言葉1点・0.2点の数え方）
 const kanaH = t => String(t).replace(/[\u30a1-\u30f6]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60));
 const sucRe = list => (list && list.length) ? new RegExp(list.map(kanaH).sort((a, b) => b.length - a.length).map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'g') : null;
-const SUC_RE = sucRe(SUC_W.w), SUC_X = sucRe(SUC_W.x);
-// 文章の濃い場面の字数
-function sucScore(text) {
+const SUC_LISTS = { 1: { re: sucRe(SUC_W1.w), x: sucRe(SUC_W1.x) }, 2: { re: sucRe(SUC_W.w), x: sucRe(SUC_W.x) } };
+const SUC_RE = SUC_LISTS[SUC_VER].re, SUC_X = SUC_LISTS[SUC_VER].x;
+// 文章の濃い場面の字数（ver を渡すと、その版の一覧で測る）
+function sucScore(text, ver) {
+  const L = SUC_LISTS[ver] || SUC_LISTS[SUC_VER];
   let t = String(text || '').replace(rubyRe(), (...a) => { const [b, r] = rubyParts(a); return b + r; }).replace(/<br\s*\/?>/gi, '').replace(/[ \t\u3000]/g, '').replace(/\n+/g, '\n');
-  t = kanaH(t); if (SUC_X) t = t.replace(SUC_X, m => '\u0000'.repeat(m.length));
-  if (!SUC_RE) return 0;
-  const pos = []; SUC_RE.lastIndex = 0; let m; while ((m = SUC_RE.exec(t))) pos.push(m.index);
+  t = kanaH(t); if (L.x) t = t.replace(L.x, m => '\u0000'.repeat(m.length));
+  if (!L.re) return 0;
+  const pos = []; L.re.lastIndex = 0; let m; while ((m = L.re.exec(t))) pos.push(m.index);
   let lo = 0, hi = 0, total = 0, cs = 0, ce = 0;
   for (const q of pos) {
     while (pos[lo] < q - SUC_WIN) lo++;
@@ -779,15 +786,24 @@ function sucScore(text) {
   }
   return total + ce - cs;
 }
+// 1.2.11 までの数え方（記録の引き継ぎだけに使う）：[はっきりした言葉の数, ふつうの言葉の数]。ルビは1語（親文字とふりがなの高い方）
+const SUC0_H = sucRe(SUC_W0.h), SUC0_L = sucRe(SUC_W0.l), SUC0_X = sucRe(SUC_W0.x);
+function sucRaw0(t) { t = kanaH(t); if (SUC0_X) t = t.replace(SUC0_X, '\u0000'); const n = re => re ? (t.match(re) || []).length : 0; return [n(SUC0_H), n(SUC0_L)]; }
+const sucVal0 = c => c[0] + c[1] * 0.2;
+function sucScore0(text) {
+  let h = 0, l = 0;
+  const rest = String(text || '').replace(rubyRe(), (...a) => { const [b, r] = rubyParts(a); const cb = sucRaw0(b), cr = sucRaw0(r), c = sucVal0(cb) >= sucVal0(cr) ? cb : cr; h += c[0]; l += c[1]; return '\u0000'; });
+  const c = sucRaw0(rest); return [h + c[0], l + c[1]];
+}
 const sucKey = (wid, cid) => wid + '/' + cid;
 function sucAdd(wid, cid, d) {
   const p = P(); if (!p || !wid || !cid || !d) return;
   const k = sucKey(wid, cid), r = (p.sucD || {})[k] || [0, 0];
-  p.sucD = { ...(p.sucD || {}), [k]: [Math.max(0, r[0] + d), Date.now()] }; saveProgress();
+  p.sucD = { ...(p.sucD || {}), [k]: [Math.max(0, r[0] + d), Date.now(), SUC_VER] }; saveProgress();   // v1.2.13: 3つ目は一覧の版（ない記録は版1）
 }
 function sucMove(from, to) {   // 章・作品の名前を変えたとき・章を別の本へ移したとき（from・to は "作品/章" か "作品/"）
   const p = P(); if (!p || !p.sucD || from === to) return; let moved = false; const o = {};
-  for (const [k, r] of Object.entries(p.sucD)) { if (k === from || (from.endsWith('/') && k.startsWith(from))) { o[to + k.slice(from.length)] = [r[0], Date.now()]; o[k] = [0, Date.now()]; moved = true; } else if (!(k in o)) o[k] = r; }
+  for (const [k, r] of Object.entries(p.sucD)) { if (k === from || (from.endsWith('/') && k.startsWith(from))) { o[to + k.slice(from.length)] = [r[0], Date.now(), r[2] || 1]; o[k] = [0, Date.now(), SUC_VER]; moved = true; } else if (!(k in o)) o[k] = r; }
   if (moved) { p.sucD = o; saveProgress(); }
 }
 function sucWorkPts(w) {
@@ -822,7 +838,29 @@ function sucDescDlg() {
 }
 // 執筆画面：開いている章の点を覚えておき、打つたびに比べる
 const SUCE = { key: null, c: 0, clip: '' };
-function sucBase() { SUCE.key = loaded.key; SUCE.c = sucScore(edText.value); }
+// v1.2.13: 一覧を変えても点を0に戻さない。章を開いたときに、その章の記録を今の一覧に合わせて直す（「打った割合」を引き継ぐ）。
+//  ・前の版の一覧で付いた記録：新しい字数 ＝ 記録 × 今の一覧で測った字数 ÷ 前の一覧で測った字数（今の一覧で測った字数を超えない）。
+//    前の一覧で0字の章は割合が出せないので、記録はそのまま。
+//  ・1.2.11 までの記録（progress.suc）が残っていたら：打った割合 ＝ 記録の点 ÷ 本文を1.2.11の数え方で測った点（1を超えない）。
+//    今の一覧で測った字数 × 打った割合 を足し（今の一覧で測った字数を超えない）、使った印に [0, 0, 時刻] にする（同期で広まる）。
+function sucMigrate(k, text) {
+  const p = P(); if (!p || !k) return;
+  let r = (p.sucD || {})[k], changed = false; const now = sucScore(text);
+  if (r && (Number(r[2]) || 1) < SUC_VER) {
+    const before = sucScore(text, Number(r[2]) || 1);
+    r = [before > 0 ? Math.min(now, Math.round(r[0] * now / before)) : r[0], Date.now(), SUC_VER];
+    p.sucD = { ...(p.sucD || {}), [k]: r }; changed = true;
+  }
+  const o = (p.suc || {})[k];
+  if (Array.isArray(o) && (o[0] > 0 || o[1] > 0)) {
+    const tv = sucVal0(sucScore0(text)), rv = sucVal0(o), cur = r ? r[0] : 0;
+    const est = tv > 0 ? Math.round(now * Math.min(1, rv / tv)) : 0;
+    p.sucD = { ...(p.sucD || {}), [k]: [Math.max(cur, Math.min(now, cur + est)), Date.now(), SUC_VER] };
+    p.suc = { ...p.suc, [k]: [0, 0, Date.now()] }; changed = true;
+  }
+  if (changed) saveProgress();
+}
+function sucBase() { SUCE.key = loaded.key; sucMigrate(loaded.key, edText.value); SUCE.c = sucScore(edText.value); }
 function sucEdit(counted) {
   if (!loaded.key || PM.on) return;
   if (SUCE.key !== loaded.key) { sucBase(); return; }
