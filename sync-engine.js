@@ -50,12 +50,19 @@ function md5(str) {
 const DAY = 864e5;
 
 async function readLocal(work, name) { return S.readText(S.j(S.wdir(work), name)); }
+// 1.2.14：スマホの本棚が読めなかったら、その回はそろえずに止まる。
+// 前は読めないと「空っぽ」として進み、「スマホで消した」と取り違えてドライブの作品・章をゴミ箱へ送ることがあった。
+const LOCAL_READ_MSG = 'スマホの本棚を読み取れなかったので、今回はそろえるのをやめました（何も消していません）';
+async function lsSync(p) {
+  try { return await (S.lsStrict || S.ls)(p); }
+  catch (e) { throw Object.assign(new Error(LOCAL_READ_MSG), { code: 'LOCAL_READ' }); }
+}
 async function localFiles() {
   const works = new Set(), files = new Map();
-  for (const e of await S.ls(S.ROOT)) {
+  for (const e of await lsSync(S.ROOT)) {
     const w = S.entName(e); if (!S.isDir(e) || /^[_.]/.test(w)) continue;
     works.add(w);
-    for (const f of await S.ls(S.wdir(w))) { const n = S.entName(f); if (S.isFile(f) && isSyncFile(n)) files.set(w + '/' + n, { work: w, name: n, mtime: Number(f.mtime) || 0 }); }
+    for (const f of await lsSync(S.wdir(w))) { const n = S.entName(f); if (S.isFile(f) && isSyncFile(n)) files.set(w + '/' + n, { work: w, name: n, mtime: Number(f.mtime) || 0 }); }
   }
   return { works, files };
 }
@@ -105,6 +112,13 @@ async function run(dry) {
   const first = !Object.keys(st.files).length;
   const rep = { at: Date.now(), first, down: [], up: [], conflicts: [], goneLocal: [], goneRemote: [], newWorksLocal: [], newWorksRemote: [], local: [] };
   const L = await localFiles(), R = await remoteFiles(c.shelfId);
+  // 1.2.14 歯止め：前にそろえた作品があるのに、片方の本棚がまるごと空に見えるときは、読み違いの疑いが強いので止まる
+  // （ゴミ箱へ送るのは、片方で本当に消したときだけにしたい）。
+  const knownWorks = Object.keys(st.works);
+  if (knownWorks.length) {
+    const side = !L.works.size && R.works.size ? 'スマホ' : !R.works.size && L.works.size ? 'ドライブ' : '';
+    if (side) throw Object.assign(new Error(side + 'の本棚がまるごと空に見えるので、念のためそろえるのをやめました（何も消していません）。本当に全部消したのなら、もう片方でも消してください'), { code: 'EMPTY_SIDE' });
+  }
   let ops = 0; const saveSoon = async () => { if (!dry && ++ops % 15 === 0) await S.writeText(STATE, JSON.stringify(st)); };
   const lmd5 = new Map(); const lget = async k => { if (!lmd5.has(k)) { const f = L.files.get(k); const t = await readLocal(f.work, f.name); lmd5.set(k, { t, m: md5(t) }); } return lmd5.get(k); };
   const prefix = w => k => k.startsWith(w + '/');
@@ -168,6 +182,14 @@ async function run(dry) {
   };
   const addAfter = async (w, orig, extra) => { const m = (await S.readMeta(w)) || { order: [] }; const o = (m.order || []).filter(x => x !== extra); const i = o.indexOf(orig); o.splice(i < 0 ? o.length : i + 1, 0, extra); m.order = o; await S.writeMeta(w, m); };
   const keys = [...new Set([...L.files.keys(), ...R.files.keys()])].filter(k => L.works.has(k.split('/')[0]) && R.works.has(k.split('/')[0]));
+  // 1.2.14 歯止め：両方にある作品で、前にそろえた章が2つ以上あるのに、片方だけ章がひとつもないときも止まる
+  for (const w of L.works) {
+    if (!R.works.has(w)) continue;
+    const isChKey = k => k.startsWith(w + '/') && k.slice(w.length + 1) !== META;
+    if (Object.keys(st.files).filter(isChKey).length < 2) continue;
+    const nl = [...L.files.keys()].filter(isChKey).length, nr = [...R.files.keys()].filter(isChKey).length;
+    if ((!nl && nr) || (!nr && nl)) throw Object.assign(new Error(`「${w}」の章が${!nl ? 'スマホ' : 'ドライブ'}でまるごと消えて見えるので、念のためそろえるのをやめました（何も消していません）。本当に全部消したのなら、作品ごと消してください`), { code: 'EMPTY_WORK' });
+  }
   for (const k of keys) {
     const [w, name] = [k.slice(0, k.indexOf('/')), k.slice(k.indexOf('/') + 1)];
     if (name === META) { metaLater.push(k); continue; }

@@ -24,6 +24,8 @@ async function exists(p, dir = D) { try { await FS.stat({ path: p, directory: di
 async function readText(p) { const r = await FS.readFile({ path: p, directory: D, encoding: 'utf8' }); return String(r.data).replace(/^﻿/, ''); }
 async function writeText(p, data, dir = D) { await FS.writeFile({ path: p, data: String(data), directory: dir, encoding: 'utf8', recursive: true }); }
 async function ls(p) { try { return (await FS.readdir({ path: p, directory: D })).files || []; } catch { return []; } }
+// 1.2.14：自動同期用。読めなかったときに「空っぽ」を返さず、エラーにする（空っぽと取り違えると「消された」と判断してしまうため）
+async function lsStrict(p) { const r = await FS.readdir({ path: p, directory: D }); if (!r || !Array.isArray(r.files)) throw new Error('readdir failed: ' + p); return r.files; }
 async function mkdirp(p, dir = D) { try { await FS.mkdir({ path: p, directory: dir, recursive: true }); } catch {} }
 async function rmrf(p, dir = D) { try { await FS.rmdir({ path: p, directory: dir, recursive: true }); } catch { try { await FS.deleteFile({ path: p, directory: dir }); } catch {} } }
 async function move(from, to) { await FS.rename({ from, to, directory: D, toDirectory: D }); }
@@ -480,7 +482,7 @@ async function applyBundle(data) {
 }
 
 // v1.1.33 自動同期（sync-engine.js）が使う中身。ウェブ版では渡さない
-if (!WEB) window.__shoboStore = { ROOT, SYS, META, D, FS, j, ls, exists, readText, writeText, mkdirp, rmrf, readJson, entName, isDir, isFile, readMeta, writeMeta, readMemos, writeMemos, plotPath, plotKey, writeChapter, trashChapter, trashWork, conflictName, uniqueIn, wdir, cache, CH_RE: M.CH_RE, baseName: M.baseName, ready };
+if (!WEB) window.__shoboStore = { ROOT, SYS, META, D, FS, j, ls, lsStrict, exists, readText, writeText, mkdirp, rmrf, readJson, entName, isDir, isFile, readMeta, writeMeta, readMemos, writeMemos, plotPath, plotKey, writeChapter, trashChapter, trashWork, conflictName, uniqueIn, wdir, cache, CH_RE: M.CH_RE, baseName: M.baseName, ready };
 
 let backCb = null;
 App.addListener('backButton', () => { if (backCb) backCb(); else App.minimizeApp(); });
