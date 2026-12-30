@@ -3641,21 +3641,45 @@ function keepCaret() {
    欄の中身をキャレットに合わせて動かしてくれない（ページの方を動かそうとするが、執筆画面ではページを上に留めているため）。
    打った字・場面転換のあとの行が欄の下の縁に隠れるので、キャレットの行が下の縁から半行あけて見えるように、こちらで欄を動かす。 */
 let phKeepQ = false;
-function phoneKeep() {
+function phoneKeep(downOnly) {
   if (!IS_WEB || PM.on || document.activeElement !== edText || edText.selectionStart !== edText.selectionEnd) return;
   try {
     const lh = parseFloat(getComputedStyle(edText).lineHeight) || 28, p = caretPoint();
     const top = p.y - lh * 0.55, bot = top + lh, room = edText.clientHeight;
     if (room < lh * 2) return;
     if (bot + lh * 0.5 > room) edText.scrollTop += Math.ceil(bot + lh * 0.5 - room);
-    else if (top < 2) edText.scrollTop -= Math.ceil(2 - top);
+    else if (top < 2 && !downOnly) edText.scrollTop -= Math.ceil(2 - top);
   } catch (e) {}
 }
+/* 1.2.17（小松竹さん：キーボードを一度下げて、また出すと同じように置いていかれる）: 1.2.15 はキーボードが出た合図のあと数回だけ欄を動かしていたが、
+   2回目からは iPhone が出終わったあとに欄の位置を戻してしまう／合図と欄の縮みがずれるらしい。そこで、
+   ① 本文欄の大きさが実際に変わったとき（ResizeObserver）にも動かす、② 本文欄に入ったとき・キーボードの出入りのあと 1.6 秒は 0.09 秒ごとに見張って、
+   キャレットの行が下の縁に隠れていたら戻す（見張りは下に隠れたときだけ直す。指で欄をなぞったら見張りをやめる＝自分で上を読みたいときに邪魔しない）。 */
+let phWatchUntil = 0, phWatchT = null, phTouched = false;   // phTouched：本文欄に入ってから指で欄をなぞった（＝自分で動かしている）
+function phoneLater(ms) { setTimeout(() => { if (!phTouched) phoneKeep(); }, ms); }
+function phoneWatch(ms) {
+  if (!IS_WEB || phTouched) return;
+  phWatchUntil = Math.max(phWatchUntil, performance.now() + ms);
+  if (phWatchT) return;
+  const tick = () => {
+    if (performance.now() > phWatchUntil || document.activeElement !== edText) { phWatchT = null; phWatchUntil = 0; return; }
+    phoneKeep(true); phWatchT = setTimeout(tick, 90);
+  };
+  tick();
+}
+function phoneWatchStop() { phWatchUntil = 0; clearTimeout(phWatchT); phWatchT = null; }
 function phoneKeepSoon() { if (!IS_WEB || phKeepQ) return; phKeepQ = true; requestAnimationFrame(() => { phKeepQ = false; phoneKeep(); }); }
 if (IS_WEB) {
   edText.addEventListener('input', phoneKeepSoon);
   document.addEventListener('selectionchange', () => { if (document.activeElement === edText) phoneKeepSoon(); });
-  edText.addEventListener('focus', () => { for (const ms of [80, 300, 600]) setTimeout(phoneKeep, ms); });
+  edText.addEventListener('focus', () => { phTouched = false; for (const ms of [80, 300, 600]) phoneLater(ms); phoneWatch(1600); });
+  edText.addEventListener('blur', phoneWatchStop);
+  let phY = 0;   // 指を少し動かしただけ（タップのぶれ）は数えない
+  edText.addEventListener('touchstart', e => { phY = e.touches && e.touches[0] ? e.touches[0].clientY : 0; }, { passive: true });
+  edText.addEventListener('touchmove', e => { const y = e.touches && e.touches[0] ? e.touches[0].clientY : null; if (y != null && Math.abs(y - phY) < 10) return; phTouched = true; phoneWatchStop(); }, { passive: true });
+  edText.addEventListener('input', () => { phTouched = false; });   // 打ちはじめたら、また打っている所についていく
+  let phH = 0;
+  new ResizeObserver(() => { const h = edText.clientHeight; if (h !== phH) { const shrank = h < phH; phH = h; if (shrank && document.activeElement === edText && !phTouched) { phoneKeep(true); phoneKeepSoon(); phoneWatch(900); } } }).observe(edText);
 }
 const sparks = []; let fxRunning = false, sparkQueued = null;
 const HEAL = ['#8fd19a', '#c9f5d1'];
@@ -4452,7 +4476,7 @@ if (window.visualViewport) {
   const upd = () => { document.documentElement.style.setProperty('--vvh', vv.height + 'px'); document.body.classList.toggle('kb-open', window.innerHeight - vv.height > 120 || (IS_ANDROID && screen.height - vv.height > screen.height * 0.3)); pin(); requestAnimationFrame(pin); };
   vv.addEventListener('resize', upd); vv.addEventListener('scroll', pin); upd();
   // 1.2.15（ウェブ版）: キーボードが出て欄が縮んだら、キャレットの行が見えるところまで欄を動かす（Safari はしてくれない。出る途中で何度か小さくなるので少し待っても）
-  vv.addEventListener('resize', () => { phoneKeepSoon(); setTimeout(phoneKeep, 250); setTimeout(phoneKeep, 550); });
+  vv.addEventListener('resize', () => { if (phTouched) return; phoneKeepSoon(); phoneLater(250); phoneLater(550); if (document.activeElement === edText) phoneWatch(1200); });   // 1.2.17: 出たあとも少し見張る（指で欄を動かしたあとはしない）
   // v1.1.18: 開いた直後にキーボードが出て欄が縮んだら、もう一度一番下へ（キャレットが最後にあるときだけ）
   vv.addEventListener('resize', () => { if (!PM.on && performance.now() < endUntil && edText.selectionStart === edText.value.length) requestAnimationFrame(caretToEnd); });
   if (IS_WEB) document.addEventListener('focusin', e => { if (e.target === edText || (e.target.closest && e.target.closest('#pmEd'))) { setTimeout(pin, 60); setTimeout(pin, 350); } });
