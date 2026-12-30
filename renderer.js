@@ -3739,6 +3739,29 @@ if (IS_WEB) {
   edText.addEventListener('compositionstart', () => { phComposing = true; });
   edText.addEventListener('compositionend', () => { phComposing = false; });
   edText.addEventListener('blur', phoneWatchStop);
+  /* 1.2.20（調査の記録でわかった本当の原因）: キーボードを下げたとき、本文欄は約300px高くなるのに、iPhone は欄の位置（scrollTop）を
+     キーボードの高さ（約430px）ぶん戻してしまい、最後の約130px（4〜5行）が欄の下に隠れていた（小松竹さんの「4行ぐらい上がる」）。
+     次にキーボードを出したときも、その続きで「置いていかれた」ように見えていた。
+     そこで、本文欄から出る直前の「欄の下の端から中身の最後までの距離」を覚えておき、出てから 1.5 秒のあいだ、欄の大きさや位置が変わったら
+     その距離に戻す（下の端をそろえる）。指で欄をなぞったら、やめる。章や画面が変わったときもやめる。 */
+  let phAnchor = null;
+  edText.addEventListener('blur', () => {
+    if (PM.on || !document.body.classList.contains('mode-editor')) { phAnchor = null; return; }
+    const d = Math.max(0, edText.scrollHeight - edText.scrollTop - edText.clientHeight);
+    phAnchor = { d, key: loaded.key, until: performance.now() + 1500 }; dg('出る前：下からの距離 ' + Math.round(d));
+    for (const ms of [0, 60, 150, 300, 500, 800, 1200]) setTimeout(() => phoneAnchor('時間'), ms);
+  });
+  function phoneAnchor(tag) {
+    const a = phAnchor; if (!a) return;
+    if (performance.now() > a.until || document.activeElement === edText || loaded.key !== a.key || PM.on || !edText.clientHeight) { phAnchor = null; return; }
+    const want = Math.max(0, edText.scrollHeight - edText.clientHeight - a.d);
+    if (Math.abs(edText.scrollTop - want) > 2) { dg('書房が下の端をそろえる(' + tag + ') → ' + Math.round(want)); edText.scrollTop = want; }
+  }
+  edText.addEventListener('focus', () => { phAnchor = null; });
+  edText.addEventListener('touchstart', () => { phAnchor = null; }, { passive: true });
+  edText.addEventListener('scroll', () => phoneAnchor('欄'));
+  new ResizeObserver(() => phoneAnchor('大きさ')).observe(edText);
+  if (window.visualViewport) visualViewport.addEventListener('resize', () => phoneAnchor('キーボード'));
   let phY = 0;   // 指を少し動かしただけ（タップのぶれ）は数えない
   edText.addEventListener('touchstart', e => { phY = e.touches && e.touches[0] ? e.touches[0].clientY : 0; }, { passive: true });
   edText.addEventListener('touchmove', e => { const y = e.touches && e.touches[0] ? e.touches[0].clientY : null; if (y != null && Math.abs(y - phY) < 10) return; phTouched = true; phoneWatchStop(); }, { passive: true });
