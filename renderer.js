@@ -3602,13 +3602,13 @@ const fxCanvas = $('#fxCanvas'), fxCtx = fxCanvas.getContext('2d');
 const mirror = document.createElement('div'); mirror.setAttribute('aria-hidden', 'true'); document.body.appendChild(mirror);
 const MIRROR_PROPS = ['boxSizing', 'borderTopWidth', 'borderRightWidth', 'borderBottomWidth', 'borderLeftWidth', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft',
   'fontStyle', 'fontVariant', 'fontWeight', 'fontStretch', 'fontSize', 'lineHeight', 'fontFamily', 'textAlign', 'textIndent', 'letterSpacing', 'wordSpacing', 'tabSize', 'fontFeatureSettings', 'fontKerning'];
-function caretPoint() {
+function caretPoint(at) {
   const cs = getComputedStyle(edText); const st = mirror.style;
   for (const p of MIRROR_PROPS) st[p] = cs[p];
   st.position = 'absolute'; st.visibility = 'hidden'; st.left = '-99999px'; st.top = '0'; st.whiteSpace = 'pre-wrap'; st.overflowWrap = 'break-word'; st.wordBreak = cs.wordBreak; st.overflow = 'hidden'; st.height = 'auto'; st.borderStyle = 'solid';
   const bl = parseFloat(cs.borderLeftWidth) || 0, br = parseFloat(cs.borderRightWidth) || 0, bt = parseFloat(cs.borderTopWidth) || 0;
   st.width = (edText.clientWidth + bl + br) + 'px';
-  const pos = edText.selectionEnd;
+  const pos = at == null ? edText.selectionEnd : at;
   mirror.textContent = edText.value.slice(0, pos);
   const mark = document.createElement('span'); mark.textContent = '​'; mirror.appendChild(mark);
   const lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.9;
@@ -3648,7 +3648,7 @@ function phoneKeep(downOnly, reveal) {
     const top = p.y - lh * 0.55, bot = top + lh, room = edText.clientHeight;
     if (room < lh * 2) return;
     if (bot + lh * 0.5 > room) {
-      const s = edText.selectionStart;
+      const s = edText.selectionStart; dg(`書房が動かす${reveal ? '(K)' : ''} 行${Math.round(top)}〜${Math.round(bot)}`);
       // 1.2.18: 後ろに字がない（いちばん最後で書いている）ときは、章を開いた直後と同じく一番下まで（iPhone でも効いていたやり方）
       if (reveal && !/\S/.test(edText.value.slice(s))) edText.scrollTop = edText.scrollHeight;
       else edText.scrollTop += Math.ceil(bot + lh * 0.5 - room);
@@ -3657,6 +3657,51 @@ function phoneKeep(downOnly, reveal) {
     else if (top < 2 && !downOnly) edText.scrollTop -= Math.ceil(2 - top);
   } catch (e) {}
 }
+/* 1.2.19（調査用・一時的）: iPhone で「キーボードを2回目に出すと、書いていた行が置いていかれる」が 1.2.15〜18 の直しで直らないので、
+   推測をやめて、iPhone の中で起きていることを執筆画面の上に記録して見せてもらう。設定の「このアプリについて」の「画面のずれの調査」でオン（ウェブ版だけ）。
+   記録：本文欄に入る・出る、キーボード（visualViewport）の高さとずれ、ページのずれ、欄の位置（scrollTop）の変化、書房が動かしたこと、
+   キャレットの計算（写し鏡の計算と実際の欄の高さが合っているか）。「コピー」で文字としてコピーできる。直ったら外す。 */
+const DIAG = { on: IS_WEB && lsGet('ss.diag', false) === true, t0: performance.now(), lines: [], el: null, lastSt: -1, lastStT: 0 };
+function dgState() { try { return ` | st${Math.round(edText.scrollTop)}/${edText.scrollHeight} ch${edText.clientHeight} vv${Math.round(visualViewport.height)}+${Math.round(visualViewport.offsetTop)} iH${innerHeight} pY${Math.round(scrollY)} c${edText.selectionStart}`; } catch (e) { return ''; } }
+function dg(msg) {
+  if (!DIAG.on) return;
+  DIAG.lines.push(((performance.now() - DIAG.t0) / 1000).toFixed(2) + ' ' + msg + dgState());
+  if (DIAG.lines.length > 80) DIAG.lines.shift();
+  dgRender();
+}
+function dgRender() {
+  if (!DIAG.on) { if (DIAG.el) { DIAG.el.remove(); DIAG.el = null; } return; }
+  if (!DIAG.el) {
+    const d = document.createElement('div'); d.id = 'diag';
+    d.innerHTML = '<div class="dg-b"><button type="button" data-k="copy">コピー</button><button type="button" data-k="clear">消す</button><button type="button" data-k="mark">印</button><button type="button" data-k="off">終わる</button></div><pre></pre>';
+    d.addEventListener('mousedown', e => e.preventDefault());
+    d.addEventListener('click', async e => {
+      const k = e.target.dataset && e.target.dataset.k; if (!k) return;
+      if (k === 'copy') { const t = '蛇喰鷲書房 ' + ($('#sVer').textContent || '') + '\n' + navigator.userAgent + '\n' + DIAG.lines.join('\n'); try { await navigator.clipboard.writeText(t); toast('記録をコピーしました。LINE などに貼り付けて送ってください'); } catch (er) { try { await api.copy(t); toast('記録をコピーしました'); } catch (er2) { toast('コピーできませんでした'); } } }
+      else if (k === 'clear') { DIAG.lines = []; DIAG.t0 = performance.now(); dgRender(); }
+      else if (k === 'mark') dg('―――― 印 ――――');
+      else if (k === 'off') { DIAG.on = false; lsSet('ss.diag', false); const c = $('#sDiag'); if (c) c.checked = false; dgRender(); }
+    });
+    document.body.appendChild(d); DIAG.el = d;
+  }
+  DIAG.el.querySelector('pre').textContent = DIAG.lines.slice(-9).join('\n');
+}
+function dgMirror(tag) {   // 写し鏡で測った「最後の字の下」と、本物の欄の中身の高さ（scrollHeight − 下の余白）を比べる。ずれていればキャレットの計算がずれている
+  if (!DIAG.on) return;
+  try { const cs = getComputedStyle(edText), lh = parseFloat(cs.lineHeight) || 28, end = caretPoint(edText.value.length).y + edText.scrollTop + lh * 0.45, real = edText.scrollHeight - (parseFloat(cs.paddingBottom) || 0);
+    dg(`${tag} 鏡:最後の行の下${Math.round(end)} 本物${real} 差${Math.round(real - end)}（1行${Math.round(lh)}） 幅${edText.clientWidth}`); } catch (e) { dg(tag + ' 鏡:測れない ' + e.message); }
+}
+if (IS_WEB) {
+  const row = $('#sDiagRow'), cb = $('#sDiag');
+  if (row && cb) { row.hidden = false; cb.checked = DIAG.on; cb.addEventListener('change', () => { DIAG.on = cb.checked; lsSet('ss.diag', DIAG.on); if (DIAG.on) { DIAG.t0 = performance.now(); dg('調査オン'); } else dgRender(); }); }
+  if (DIAG.on) setTimeout(() => dg('起動'), 500);
+  edText.addEventListener('focus', () => { dg('▶本文欄に入った'); setTimeout(() => dgMirror('入って0.8秒'), 800); });
+  edText.addEventListener('blur', () => dg('■本文欄から出た'));
+  edText.addEventListener('scroll', () => { if (!DIAG.on) return; const st = Math.round(edText.scrollTop), now = performance.now(); if (Math.abs(st - DIAG.lastSt) < 3 || now - DIAG.lastStT < 60) return; DIAG.lastSt = st; DIAG.lastStT = now; dg('欄が動いた'); });
+  edText.addEventListener('input', e => dg('打った ' + (e.inputType || '')));
+  if (window.visualViewport) { visualViewport.addEventListener('resize', () => dg('キーボード高さ変化')); visualViewport.addEventListener('scroll', () => dg('画面ずれ')); }
+}
+
 /* 1.2.18（小松竹さん：1.2.17 でも、キーボードを2回目に出すと4行ほど置いていかれる。章を開き直すと1回目はまた直る）:
    1回目に効くのは、章を開いた直後の仕組み（caretToEnd）が「キャレットを置き直す」から、と見立てた。iPhone の Safari は、
    こちらが欄の位置（scrollTop）を書き換えても、キーボードが出たあとに自分で戻してしまうが、キャレットを置き直したときは
@@ -3665,7 +3710,7 @@ function phoneKeep(downOnly, reveal) {
 let phComposing = false, phNudges = 0;
 function phoneNudge(s) {
   if (phComposing || phNudges >= 3 || s <= 0) return;
-  phNudges++;
+  phNudges++; dg('キャレット置き直し');
   edText.setSelectionRange(s - 1, s - 1);
   requestAnimationFrame(() => { if (document.activeElement === edText && !phComposing && edText.selectionStart === s - 1 && edText.selectionEnd === s - 1) edText.setSelectionRange(s, s); });
 }
@@ -4492,7 +4537,7 @@ if (window.visualViewport) {
   // above the keyboard, so the top went off-screen with a black gap below. In the writing view the page always fits
   // the visible area, so put it back at the top whenever the keyboard opens or Safari pans.
   // 1.2.16: キーボードを下ろしたあとも Safari がページをずらしたまま残すことがあるので、執筆画面ではキーボードが出ていなくても戻す（小松竹さんの報告）
-  const pin = () => { if (IS_WEB && document.body.classList.contains('mode-editor') && (window.scrollY || vv.offsetTop)) window.scrollTo(0, 0); };
+  const pin = () => { if (IS_WEB && document.body.classList.contains('mode-editor') && (window.scrollY || vv.offsetTop)) { dg('ページを上に戻す'); window.scrollTo(0, 0); } };
   const upd = () => { document.documentElement.style.setProperty('--vvh', vv.height + 'px'); document.body.classList.toggle('kb-open', window.innerHeight - vv.height > 120 || (IS_ANDROID && screen.height - vv.height > screen.height * 0.3)); pin(); requestAnimationFrame(pin); };
   vv.addEventListener('resize', upd); vv.addEventListener('scroll', pin); upd();
   // 1.2.15（ウェブ版）: キーボードが出て欄が縮んだら、キャレットの行が見えるところまで欄を動かす（Safari はしてくれない。出る途中で何度か小さくなるので少し待っても）
