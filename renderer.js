@@ -30,11 +30,25 @@ const COVERS = [
   { id: 'sora', name: '空色', price: 150, grp: 'plain' }, { id: 'hakka', name: '薄荷', price: 150, grp: 'plain' },
   { id: 'mikan', name: '蜜柑', price: 150, grp: 'plain' },   // v1.1.28 友人のリクエスト（オレンジ系）。題字は焦げ茶
   { id: 'yamabuki', name: '山吹', price: 150, grp: 'plain' },   // v1.2.4 小松竹さんのリクエスト（#FFBB00）。C案：縁をあまり暗くしない。題字は焦げ茶
+  // v1.2.21 新しい装丁23種（小松竹さんの「色が偏っている」を受けて。名前は鱗雲さん、2026-12-30）。絵は pc-tools/cover-art/v1221
+  { id: 'usuzumi', name: '薄墨', price: 150, grp: 'plain' }, { id: 'nanohana', name: '菜の花', price: 150, grp: 'plain' },
+  { id: 'aotake', name: '青竹', price: 150, grp: 'plain' }, { id: 'kunoesou', name: '薫衣草', price: 150, grp: 'plain' },
+  { id: 'shion', name: '紫苑', price: 150, grp: 'plain' }, { id: 'sekichiku', name: '石竹', price: 150, grp: 'plain' },
+  { id: 'hotokenoza', name: '仏の座', price: 150, grp: 'plain' }, { id: 'kiichigo', name: '木苺', price: 150, grp: 'plain' },
   { id: 'seigaiha', name: '青海波', price: 400, grp: 'deco' }, { id: 'watoji', name: '和綴じ', price: 400, grp: 'deco' }, { id: 'kosho', name: '古書', price: 500, grp: 'deco' },
   { id: 'kinpaku', name: '金箔', price: 600, grp: 'deco' }, { id: 'madousho', name: '魔導書', price: 700, grp: 'deco' },
   { id: 'seizu', name: '星図', price: 700, grp: 'deco' }, { id: 'ryurin', name: '竜鱗', price: 900, grp: 'deco' },
   { id: 'aozora', name: '青空', price: 600, grp: 'deco' }, { id: 'ramune', name: 'ラムネ', price: 600, grp: 'deco' },
   { id: 'shinokemuri', name: '死の煙', price: 800, grp: 'deco' }, { id: 'mounengaku', name: '妄念学', price: 800, grp: 'deco' },
+  // v1.2.21 ボタニカル500・大理石とマーブル紙と水引600・半革装700（鱗雲さんの決め）。商店ではシリーズごとに見出しを分ける（grp）
+  { id: 'tsurukusa', name: '蔓草', price: 500, grp: 'bot' }, { id: 'hanadayori', name: '花便り', price: 500, grp: 'bot' },
+  { id: 'kinba', name: '金葉', price: 500, grp: 'bot' }, { id: 'shirofuji', name: '白藤', price: 500, grp: 'bot' },
+  { id: 'shirodairi', name: '白大理石', price: 600, grp: 'stone' }, { id: 'kurodairi', name: '黒大理石', price: 600, grp: 'stone' },
+  { id: 'benidairi', name: '紅大理石', price: 600, grp: 'stone' }, { id: 'kujaku', name: '孔雀石', price: 600, grp: 'stone' },
+  { id: 'hanegushi', name: '羽根櫛', price: 600, grp: 'marble' }, { id: 'fujimikaeshi', name: '藤見返し', price: 600, grp: 'marble' },
+  { id: 'tamaishi', name: '玉石', price: 600, grp: 'marble' }, { id: 'hankawa', name: '半革装', price: 700, grp: 'marble' },
+  { id: 'umemusubi', name: '梅結び', price: 600, grp: 'mizuhiki' }, { id: 'awajimusubi', name: 'あわじ結び', price: 600, grp: 'mizuhiki' },
+  { id: 'chomusubi', name: '蝶結び', price: 600, grp: 'mizuhiki' },
   // v1.2.0 非売品：スマホで Google ドライブにログインした人に配る、自動同期の記念（鱗雲さんの案3「夜の地に三色の線」）
   { id: 'unkai', name: '雲海駆動記念', price: 0, grp: 'deco', gift: 'drive', spBrk: '雲海駆動／記念', desc: 'Googleドライブとつないだ人に配られる、同期の記念の装丁' }];
 const SLIMES = [
@@ -68,7 +82,8 @@ const MONSTERS = [
 const FOES = [...SLIMES, ...MONSTERS];
 // items no longer sold: still priced, so coins recomputed after a merge stay right for anyone who bought them
 const RETIRED = { cover: { sakura: 150, ichimatsu: 300, yozora: 300, sumi: 500 }, slime: { metal: 500, niji: 1200 }, bgm: { journey: 100 } };
-const GROUPS = { plain: ['単色', '生成り・藍・えんじは初めから持っています'], deco: ['装丁', '柄や飾りのある特別な装丁'], slime: ['スライム・単色', '若葉は初めから持っています'], sky: ['スライム・天候', '空の色が移ろうグラデーション'], monster: ['モンスター', '見た目だけ。強さも報酬もスライムと同じです'], sparkc: ['火花の色', '打つたびに散る火花の色です。ゾーンに入ると、選んだ色にほかの色が混ざって華やかになります'], hijutsu: ['秘術', '火花の形そのものを変える特別な品。季節限定の火花はその季節のあいだだけ買えます（買えば一年中使えます）'] };
+const GROUPS = { plain: ['単色', '生成り・藍・えんじは初めから持っています'], deco: ['装丁', '柄や飾りのある特別な装丁'], bot: ['ボタニカル', '草花の柄'], stone: ['石模様', '大理石と孔雀石'], marble: ['マーブル紙', '洋書の見返しのような模様'], mizuhiki: ['水引', '結び目のある装丁'], slime: ['スライム・単色', '若葉は初めから持っています'], sky: ['スライム・天候', '空の色が移ろうグラデーション'], monster: ['モンスター', '見た目だけ。強さも報酬もスライムと同じです'], sparkc: ['火花の色', '打つたびに散る火花の色です。ゾーンに入ると、選んだ色にほかの色が混ざって華やかになります'], hijutsu: ['秘術', '火花の形そのものを変える特別な品。季節限定の火花はその季節のあいだだけ買えます（買えば一年中使えます）'] };
+const PLAIN_ORDER = ['hakuji', 'usuzumi', 'nibi', 'shikkoku', 'hi', 'kiichigo', 'enji', 'mikan', 'yamabuki', 'nanohana', 'kraft', 'kurikawa', 'wakakusa', 'aotake', 'fukamidori', 'hakka', 'asagi', 'sora', 'ruri', 'ai', 'kunoesou', 'shion', 'ebi', 'sekichiku', 'hotokenoza', 'usubeni'];   // v1.2.21: the shop's colour-chart order
 const isMonster = id => MONSTERS.some(m => m.id === id);
 const foeName = id => { const m = MONSTERS.find(x => x.id === id); if (m) return m.name; return (SLIMES.find(x => x.id === id) || SLIMES[0]).name + 'スライム'; };
 const SPARKS = [
@@ -1157,6 +1172,11 @@ const hashN = s => { let h = 0; for (const ch of String(s)) h = (h * 31 + ch.cod
 const LABELED = ['seigaiha'];
 // How much of the spine height each design leaves for the title: [share of height, label padding px]
 const TITLE_ROOM = { unkai: [0.72, 0], watoji: [0.74, 18], kosho: [0.44, 14], madousho: [0.55, 0], ryurin: [0.64, 14], shinokemuri: [0.55, 16], mounengaku: [0.52, 16] };
+// v1.2.21: patterned designs put the title on a plain label; the mizuhiki designs keep the knot (80% of the height) clear
+const PAT1221 = ['tsurukusa', 'hanadayori', 'kinba', 'shirofuji', 'shirodairi', 'kurodairi', 'benidairi', 'kujaku', 'hanegushi', 'fujimikaeshi', 'tamaishi', 'hankawa'];
+const MZ1221 = ['umemusubi', 'awajimusubi', 'chomusubi'];
+for (const id of PAT1221) TITLE_ROOM[id] = [0.7, 16];
+for (const id of MZ1221) TITLE_ROOM[id] = [0.5, 0];
 // ---- Title fitting (v1.1.2) ----
 // One line first. Only when that makes the letters much smaller, break between phrases:
 // after の・と・を・に・へ・は・が・や・も that follow a kanji, and where kanji meets katakana.
@@ -1216,7 +1236,7 @@ function fitTitleBox(o) {
 }
 // measurements made before the book fonts arrive are thrown away
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { tfCache.clear(); if (S.view === 'library') renderLibrary(); }).catch(() => {});
-const LABEL_TITLE = ['seigaiha', 'watoji', 'kosho', 'ryurin', 'aozora', 'shinokemuri', 'mounengaku'];
+const LABEL_TITLE = ['seigaiha', 'watoji', 'kosho', 'ryurin', 'aozora', 'shinokemuri', 'mounengaku', ...PAT1221];
 function spineHTML(id, title, w, h, brk, al) {
   id = COVERS.some(c => c.id === id) ? id : 'kraft';
   const fs = Math.max(9, Math.min(16, Math.round((w - 12) * 0.62)));
@@ -1234,7 +1254,9 @@ function spineHTML(id, title, w, h, brk, al) {
 // face: 'ro' = vertical title, bound on the right / 'lo' = horizontal title, bound on the left
 // v1.1.21: the spine's bands run across the front cover and the gold double frame is gone, so a vertical title
 // sits between the bands (base.css .fcover.ro .fc-box top 15% / bottom 17%).
-const COVER_LABEL = ['watoji', 'seigaiha', 'seizu', 'aozora'];
+const COVER_LABEL = ['watoji', 'seigaiha', 'seizu', 'aozora', ...PAT1221];
+// v1.2.21: the mizuhiki covers set the title small (cover width / this)
+const COVER_TMAX = { umemusubi: 13.5, awajimusubi: 13.5, chomusubi: 13.5 };
 // designs whose cover puts the title elsewhere: [width share, height share, minus px across, minus px down] per face
 // (must match the .fc-box rules for these designs at the end of base.css)
 const COVER_BOX = {
@@ -1243,7 +1265,9 @@ const COVER_BOX = {
   unkai: { ro: [0.5, 0.5, 0, 0], lo: [0.72, 0.28, 0, 0] },
   ryurin: { ro: [0.42, 0.72, 10, 16], lo: [0.64, 0.40, 14, 12] },
   kosho: { ro: [0.62, 0.35, 10, 12], lo: [0.68, 0.35, 10, 12] },
-  madousho: { ro: [0.62, 0.68, 20, 12], lo: [0.68, 0.54, 20, 12] } };
+  madousho: { ro: [0.62, 0.68, 20, 12], lo: [0.68, 0.54, 20, 12] },
+  hankawa: { ro: [0.58, 0.68, 12, 18], lo: [0.62, 0.54, 18, 12] } };
+for (const id of MZ1221) COVER_BOX[id] = { ro: [0.62, 0.41, 0, 0], lo: [0.72, 0.34, 0, 0] };
 function coverHTML(id, title, w, face, brk) {
   id = COVERS.some(c => c.id === id) ? id : 'kraft'; face = face === 'lo' ? 'lo' : 'ro';
   const v = face === 'ro', H = w * 4 / 3; let t = '';
@@ -1251,7 +1275,8 @@ function coverHTML(id, title, w, face, brk) {
     const lab = COVER_LABEL.includes(id) ? 12 : 0, cb = (COVER_BOX[id] || {})[face];
     const bw = cb ? w * cb[0] - cb[2] : (v ? w * 0.62 : w * 0.68) - (v ? lab : lab * 1.5);
     const bh = cb ? H * cb[1] - cb[3] : (v ? H * 0.68 : H * 0.54) - (v ? lab * 1.5 : lab);
-    const r = fitTitleBox({ title, brk: brk || '', v, w: Math.floor(bw), h: Math.floor(bh), max: Math.round(w / 6.4), oneMin: Math.round(w / 10), min: Math.max(8, Math.round(w / 15)), ls: 0.1, al: v ? TITLE_ALIGN : '' });
+    const tm = COVER_TMAX[id], mn = Math.max(8, Math.round(w / 15)), mx = Math.max(mn, Math.round(w / (tm || 6.4)));
+    const r = fitTitleBox({ title, brk: brk || '', v, w: Math.floor(bw), h: Math.floor(bh), max: mx, oneMin: tm ? mx : Math.round(w / 10), min: mn, ls: 0.1, al: v ? TITLE_ALIGN : '' });
     t = `<span class="fc-box"><span class="fc-t ${r.cls}" style="font-size:${r.f}px;letter-spacing:.1em">${r.inner}</span></span>${v ? '' : '<span class="fc-rule"></span>'}`;
   }
   return `<span class="fcover ${face} spine sp-${id}" style="--cw:${w}px"><span class="sp-deco"></span><span class="hinge"></span><span class="cv-art"></span>${t}</span>`;
@@ -3985,7 +4010,8 @@ function renderShop() {
   if (cat === 'code') return renderCodeTab();   // 1.2.11: 合言葉
   // v1.1.24: the shop lists the designs cheapest first within each group (the cover window keeps the order they were added)
   let list = catalog(cat);
-  if (cat === 'cover') { const gi = g => list.findIndex(x => x.grp === g); list = list.slice().sort((a, b) => gi(a.grp) - gi(b.grp) || (a.gift ? 1 : 0) - (b.gift ? 1 : 0) || a.price - b.price); }
+  // v1.2.21: the plain colours are set out like a colour chart (white → grey → black → red → yellow → brown → green → blue → purple → pink)
+  if (cat === 'cover') { const gi = g => list.findIndex(x => x.grp === g), po = id => { const i = PLAIN_ORDER.indexOf(id); return i < 0 ? 999 : i; }; list = list.slice().sort((a, b) => gi(a.grp) - gi(b.grp) || (a.gift ? 1 : 0) - (b.gift ? 1 : 0) || (a.grp === 'plain' ? po(a.id) - po(b.id) : 0) || a.price - b.price); }
   const owned = p.owned[cat];
   list = list.filter(it => !it.hidden || owned.includes(it.id));   // v1.2.7: 隠しモンスターは、あらわれるまで棚に出さない
   $('#shopHint').textContent = { cover: '買った装丁は、書斎の作品ページで背表紙を' + (IS_ANDROID ? '長押し' : 'クリック') + 'すると選べます。', slime: '選んだ討伐対象が毎日あらわれます。設定で「持っているものから毎日ランダム」にもできます。', bgm: '「▶ 試聴」で20秒ほど聞けます。買った曲を選んで、上の「♪ BGM」で再生します。', spark: '打つたびに散る火花を選べます。「火花の色」は色を、「秘術」は火花の形を変えます。', script: '本棚をシェアするときに、題を伏せる字です。作品ページの「本棚シェア」で、作品ごとに選べます。異世界文字は初めから使えます。' }[cat];
