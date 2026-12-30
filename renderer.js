@@ -2275,6 +2275,17 @@ $('#edCopy').onclick = () => copyWithRuby(edText.value);
 $('#edExport').onclick = async () => { try { if (await api.saveText((edTitle.value || '無題') + '.md', edText.value)) toast('書き出しました'); } catch (e) { fileErr(e, '書き出せませんでした'); } };
 const step = d => { const ci = chapterInfo(); if (!ci) return; const n = ci.chs[ci.idx + d]; if (n) openChapter(ci.w.id, n.id); };
 $('#edPrev').onclick = () => step(-1); $('#edNext').onclick = () => step(1);
+/* 1.2.15: 執筆画面から新しい章（鱗雲さんの希望）。作品ページの「章を追加」と同じく「無題」の章を作品のいちばん最後に足して開く
+   （途中の章で押しても最後。並べ替えは作品ページで。鱗雲さんの決め） */
+let edNewBusy = false;
+$('#edNew').addEventListener('mousedown', e => e.preventDefault());
+$('#edNew').addEventListener('click', async () => {
+  const ci = chapterInfo(); if (edNewBusy || PM.on || !ci || ci.idx < 0) return;
+  edNewBusy = true;
+  try { await saveChapter(); await memoSave(); const cid = await api.createChapter(ci.w.id, '無題', ''); await refreshWorks(); await openChapter(ci.w.id, cid); toast('いちばん最後に「' + cid.replace(/\.(md|txt)$/i, '') + '」の章を作りました'); }
+  catch (e) { fileErr(e, '章を追加できませんでした'); }
+  finally { edNewBusy = false; }
+});
 document.addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'S')) { e.preventDefault(); if (PM.on && S.view === 'editor') { if (!document.activeElement || !document.activeElement.closest('#sidePanel')) pmSave(); } else saveChapter(); saveProgress(true); }
   if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === 'Enter' && S.view === 'editor' && loaded.key && !PM.on) { e.preventDefault(); insertScene(); }
@@ -2314,6 +2325,7 @@ function insertScene() {
   const caret = pre.length + mark.length + 2;
   insertAtCaret(text);
   edText.setSelectionRange(a + caret, a + caret);
+  phoneKeep();   // 1.2.15: iPhone はキャレットを動かしても欄が動かないので
 }
 document.querySelectorAll('.ed-tools [data-wrap]').forEach(b => b.addEventListener('mousedown', e => e.preventDefault()));
 document.querySelectorAll('.ed-tools [data-wrap]').forEach(b => b.addEventListener('click', () => {
@@ -2488,7 +2500,7 @@ pmJump.addEventListener('change', () => {
 });
 function pmChrome() {
   document.body.classList.toggle('plot-mode', PM.on);
-  novelTools.hidden = PM.on; $('#pmTools').hidden = !PM.on; $('#pmSave').hidden = !PM.on; $('#pmBadge').hidden = !PM.on; $('#pmJumpWrap').hidden = !PM.on;
+  novelTools.hidden = PM.on; $('#pmTools').hidden = !PM.on; $('#pmSave').hidden = !PM.on; $('#pmBadge').hidden = !PM.on; $('#pmJumpWrap').hidden = !PM.on; $('#edNew').hidden = PM.on;
   document.querySelectorAll('.nv-hint').forEach(x => x.hidden = PM.on); document.querySelectorAll('.pm-hint').forEach(x => x.hidden = !PM.on);
   edTitle.readOnly = PM.on; edTitle.title = PM.on ? 'プロットのファイル名（名前は作品ページで変わります）' : '';
   if (!PM.on) closeMenus();
@@ -3300,6 +3312,12 @@ S.side = IS_ANDROID ? null : lsGet('ss.side', null);
 if (IS_ANDROID) { const pw = $('.paper-wrap'); pw.appendChild(sideTabs); pw.appendChild(sidePanel); }
 try { document.execCommand('defaultParagraphSeparator', false, 'div'); } catch (e) {}
 const memo = { key: null, dirty: false, t: null };
+/* 1.2.15（小松竹さんの要望）: メモは「この話」（章ごと）と「作品共通」（どの話から開いても同じ）の2枚。
+   作品共通のメモは章ごとのメモと同じファイル（memo/<作品>.json）に、章のファイル名と重ならない名前 WORK_MEMO で入れる
+   （章は .md / .txt で終わるので重ならない）。そのため引き継ぎファイル・自動同期・作品の改名で、章のメモと同じように運ばれる。
+   どちらを開くかは端末ごとに覚える（最後に見ていた方）。 */
+const WORK_MEMO = '_作品共通';
+S.memoScope = lsGet('ss.memoScope', 'ch') === 'work' ? 'work' : 'ch';
 const imgCache = new Map();
 const setSpNote = t => { $('#spNote').textContent = t; };
 const dateLabel = ms => { const d = new Date(ms); return `${d.getMonth() + 1}月${d.getDate()}日 ${d.getHours()}:${pad(d.getMinutes())}`; };
@@ -3322,8 +3340,10 @@ async function sideRender() {
   const isMemo = S.side === 'memo';
   memoEd.hidden = !isMemo; plotView.hidden = isMemo; $('#spPick').hidden = !isMemo || !api.listImages;
   if (isMemo) {
-    $('#spTitle').innerHTML = `<b>${esc(ci.chs[ci.idx].title)}</b> のメモ`;
-    $('#spFoot').textContent = api.saveImage ? '自由に書けます・自動で保存　画像は Ctrl+V でも貼れます' : '自由に書けます・自動で保存';
+    const wk = S.memoScope === 'work';
+    $('#spTitle').innerHTML = `<span class="memo-seg" role="group" aria-label="メモの種類"><button type="button" data-scope="ch" aria-pressed="${!wk}">この話</button><button type="button" data-scope="work" aria-pressed="${wk}">作品共通</button></span>`;
+    $('#spTitle').title = wk ? `「${ci.w.title}」のどの話から開いても同じメモ` : `「${ci.chs[ci.idx].title}」だけのメモ`;
+    $('#spFoot').textContent = (wk ? 'どの話から開いても同じメモ' : 'この話だけのメモ') + '・自動で保存' + (api.saveImage ? '　画像は Ctrl+V でも貼れます' : '');
     if (!memo.dirty) setSpNote('');
     await memoLoad();
   } else {
@@ -3341,6 +3361,11 @@ sideTabs.querySelectorAll('[data-side]').forEach(b => {
   });
 });
 $('#spClose').addEventListener('click', () => { S.side = null; memoSave(); sideRender(); });
+$('#spTitle').addEventListener('mousedown', e => { if (e.target.closest('[data-scope]')) e.preventDefault(); });
+$('#spTitle').addEventListener('click', async e => {
+  const b = e.target.closest('[data-scope]'); if (!b || b.dataset.scope === S.memoScope) return;
+  await memoSave(); S.memoScope = b.dataset.scope; lsSet('ss.memoScope', S.memoScope); setSpNote(''); sideRender();
+});
 // phone: going back to the text closes the notes; writing a note opens it over the whole text box
 const backToText = () => { if (IS_ANDROID && S.side) { S.side = null; memoSave(); closePicker(); sideRender(); } };
 edText.addEventListener('focus', backToText); edText.addEventListener('pointerdown', backToText);
@@ -3379,12 +3404,13 @@ function memoText() {
   return lines.join('\n').replace(/\u00a0/g, ' ').replace(/\s+$/, '');
 }
 async function memoLoad() {
-  const key = S.curWork && S.curCh ? S.curWork + '/' + S.curCh : null;
+  const cid = S.memoScope === 'work' ? WORK_MEMO : S.curCh;
+  const key = S.curWork && S.curCh ? S.curWork + '/' + cid : null;
   if (memo.key === key) return;
   await memoSave();
   memo.key = key; memo.dirty = false; memoEd.textContent = '';
   if (!key) return;
-  try { const r = await api.readMemo(S.curWork, S.curCh); if (memo.key === key) memoRender(r.text); }
+  try { const r = await api.readMemo(S.curWork, cid); if (memo.key === key) memoRender(r.text); }
   catch (e) { if (memo.key === key) memoRender(''); }
 }
 function memoSave() {
@@ -3604,6 +3630,26 @@ function keepCaret() {
   if (IS_ANDROID || PM.on || document.activeElement !== edText) return;
   const lim = keepLim(), y = caretPoint().y;
   if (y > lim) edText.scrollTop += Math.round(y - lim);
+}
+/* 1.2.15（ウェブ版・小松竹さんの報告）: iPhone の Safari は、キーボードが出て本文欄が縮んだときも、打っているときも、
+   欄の中身をキャレットに合わせて動かしてくれない（ページの方を動かそうとするが、執筆画面ではページを上に留めているため）。
+   打った字・場面転換のあとの行が欄の下の縁に隠れるので、キャレットの行が下の縁から半行あけて見えるように、こちらで欄を動かす。 */
+let phKeepQ = false;
+function phoneKeep() {
+  if (!IS_WEB || PM.on || document.activeElement !== edText || edText.selectionStart !== edText.selectionEnd) return;
+  try {
+    const lh = parseFloat(getComputedStyle(edText).lineHeight) || 28, p = caretPoint();
+    const top = p.y - lh * 0.55, bot = top + lh, room = edText.clientHeight;
+    if (room < lh * 2) return;
+    if (bot + lh * 0.5 > room) edText.scrollTop += Math.ceil(bot + lh * 0.5 - room);
+    else if (top < 2) edText.scrollTop -= Math.ceil(2 - top);
+  } catch (e) {}
+}
+function phoneKeepSoon() { if (!IS_WEB || phKeepQ) return; phKeepQ = true; requestAnimationFrame(() => { phKeepQ = false; phoneKeep(); }); }
+if (IS_WEB) {
+  edText.addEventListener('input', phoneKeepSoon);
+  document.addEventListener('selectionchange', () => { if (document.activeElement === edText) phoneKeepSoon(); });
+  edText.addEventListener('focus', () => { for (const ms of [80, 300, 600]) setTimeout(phoneKeep, ms); });
 }
 const sparks = []; let fxRunning = false, sparkQueued = null;
 const HEAL = ['#8fd19a', '#c9f5d1'];
@@ -4398,6 +4444,8 @@ if (window.visualViewport) {
   const pin = () => { if (IS_WEB && document.body.classList.contains('mode-editor') && document.body.classList.contains('kb-open') && (window.scrollY || vv.offsetTop)) window.scrollTo(0, 0); };
   const upd = () => { document.documentElement.style.setProperty('--vvh', vv.height + 'px'); document.body.classList.toggle('kb-open', window.innerHeight - vv.height > 120 || (IS_ANDROID && screen.height - vv.height > screen.height * 0.3)); pin(); requestAnimationFrame(pin); };
   vv.addEventListener('resize', upd); vv.addEventListener('scroll', pin); upd();
+  // 1.2.15（ウェブ版）: キーボードが出て欄が縮んだら、キャレットの行が見えるところまで欄を動かす（Safari はしてくれない。出る途中で何度か小さくなるので少し待っても）
+  vv.addEventListener('resize', () => { phoneKeepSoon(); setTimeout(phoneKeep, 250); setTimeout(phoneKeep, 550); });
   // v1.1.18: 開いた直後にキーボードが出て欄が縮んだら、もう一度一番下へ（キャレットが最後にあるときだけ）
   vv.addEventListener('resize', () => { if (!PM.on && performance.now() < endUntil && edText.selectionStart === edText.value.length) requestAnimationFrame(caretToEnd); });
   if (IS_WEB) document.addEventListener('focusin', e => { if (e.target === edText || (e.target.closest && e.target.closest('#pmEd'))) { setTimeout(pin, 60); setTimeout(pin, 350); } });

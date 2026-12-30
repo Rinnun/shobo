@@ -232,7 +232,7 @@ body.in-zone #slimeFloat .mini-slime{filter:drop-shadow(0 0 6px rgba(242,196,67,
     </div>
     <div id="edBody" hidden>
       <div class="ed-head">
-        <div class="crumb"><button class="w" id="edWork"></button><span class="muted">›</span><span class="muted small" id="edChNo"></span></div>
+        <div class="crumb"><button class="w" id="edWork"></button><span class="muted">›</span><span class="muted small" id="edChNo"></span><button type="button" class="btn sm ghost ed-new" id="edNew" title="新しい章を作る（いちばん最後に足します）" aria-label="新しい章を作る">＋</button></div>
         <input class="ch-title" id="edTitle" placeholder="章のタイトル（ファイル名）" aria-label="章のタイトル">
         <span class="pm-jump" id="pmJumpWrap" hidden><select id="pmJump" aria-label="見出しへ移動"><option value="">見出しへ移動…</option></select></span>
         <span class="pm-badge" id="pmBadge" hidden>プロット編集中・自動保存なし</span>
@@ -459,6 +459,14 @@ body.in-zone #slimeFloat .mini-slime{filter:drop-shadow(0 0 6px rgba(242,196,67,
           </ul>
         </details>
         <details>
+          <summary>執筆画面から新しい章を作る</summary>
+          <ul>
+            <li>執筆画面の上の「第○章 / 全○章」のすぐ右の<b>「＋」</b>を押すと、「無題」の章ができて、そのまま開きます。</li>
+            <li>新しい章は、途中の章で押しても作品の<b>いちばん最後</b>に並びます。順番を変えたいときは、作品ページの章の一覧の ▲▼ で並べ替えます。章の名前は、執筆画面の上の章のタイトルを書き換えると変わります。</li>
+            <li>プロットを書いているあいだは「＋」は出ません。</li>
+          </ul>
+        </details>
+        <details>
           <summary>プロットを書く（プロットモード）</summary>
           <img src="help/tabmenu.jpg" alt="執筆タブを右クリックしたところ" loading="lazy">
           <ul>
@@ -538,7 +546,9 @@ body.in-zone #slimeFloat .mini-slime{filter:drop-shadow(0 0 6px rgba(242,196,67,
           <img src="help/memo.jpg" alt="執筆画面のメモ欄" loading="lazy">
           <ul>
             <li>プロットの欄では、上の「見出しへ移動…」から見出しを選ぶと、そこまで飛べます。</li>
-            <li>左端の「メモ」「プロット」のつまみで欄が開きます。メモは章ごとに1枚で、自動で保存されます。本文の書き出しやコピーには入りません。</li>
+            <li>左端の「メモ」「プロット」のつまみで欄が開きます。メモは自動で保存されます。本文の書き出しやコピーには入りません。</li>
+            <li>メモの欄の上の<b>「この話｜作品共通」</b>で2枚を切り替えます。「この話」は章ごとに1枚のメモ、「作品共通」はその作品のどの話から開いても同じ1枚のメモです（呼び方・地名・決まりごとなど）。次に開くときは、最後に見ていた方が出ます。</li>
+            <li>作品共通のメモも、引き継ぎファイルや自動同期で、章のメモと同じようにそろいます。原稿のフォルダには何も増えません。</li>
             <li>「資料呼び出し」で作品フォルダの画像をメモに並べられます。Ctrl+V で貼った画像は作品フォルダに保存されます。画像をダブルクリックするといつもの画像ソフトで開きます。</li>
             <li><span class="muted">スマホ：本文欄の右下の「メモ」「プロット」のタブから開きます。</span></li>
           </ul>

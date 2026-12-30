@@ -132,6 +132,7 @@ h3{font-size:16px}
 .hptext{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums;margin-top:3px}
 .hptext b{color:var(--ink);font-family:var(--font-display)}
 .crumb{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.ed-new{min-width:28px;padding:0 7px !important;font-size:15px !important;line-height:22px;height:24px}
 .crumb .w{color:var(--muted);font-size:13px;background:none;border:0;padding:0;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line)}
 .ch-title{font-family:var(--font-display);font-weight:800;font-size:18px;background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:4px 2px;width:100%}
 .ch-title:focus{outline:none;border-bottom-color:var(--gold)}
@@ -260,6 +261,9 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
 .sp-head{display:flex;align-items:center;gap:8px;padding:8px 10px 8px 14px;border-bottom:1px solid var(--line);background:var(--panel-2);min-height:42px}
 .sp-head .t{min-width:0;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sp-head .t b{color:var(--ink);font-weight:700}
+.memo-seg{display:inline-flex;border:1px solid var(--gold-deep);border-radius:999px;overflow:hidden;vertical-align:middle}
+.memo-seg button{background:transparent;border:0;color:var(--gold);font:inherit;font-size:12px;letter-spacing:.08em;padding:3px 11px;cursor:pointer;line-height:1.5}
+.memo-seg button[aria-pressed="true"]{background:var(--gold);color:var(--gold-ink);font-weight:700;cursor:default}
 .sp-head .sp-x{display:none;background:transparent;border:0;color:var(--muted);font-size:18px;padding:0 4px;cursor:pointer}
 .sp-body{flex:1;min-height:0;overflow:auto;padding:12px 16px;font-size:14px;line-height:1.85;white-space:pre-wrap;word-break:break-word;color:var(--ink)}
 .memo-ed{background:var(--bg);outline:none;caret-color:var(--gold)}
