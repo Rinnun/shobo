@@ -953,7 +953,7 @@ function renderHP() {
   let pb = $('#miniHp').querySelector('.pend'); if (!pb) { pb = document.createElement('b'); pb.className = 'pend'; $('#miniHp').appendChild(pb); }
   pb.hidden = !pend; if (pend) { pb.style.left = ((hp - pend) / goal * 100) + '%'; pb.style.width = (pend / goal * 100) + '%'; }
   $('#miniState').innerHTML = CAST && CAST.pending && !killed ? `<span class="pend-t">→ ${fmt(Math.max(0, hp - CAST.pending))}</span>` : '';
-  $('#sfLive').hidden = killed; $('#sfDone').hidden = !killed; $('#sfReward').textContent = killed ? '+' + p.kills[k] : '';
+  $('#sfLive').hidden = killed; $('#sfDone').hidden = !killed; $('#sfReward').textContent = killed ? '+' + p.kills[k] : ''; $('#slimeFloat').classList.toggle('done', killed);
   if (!$('#slimeFloat').hidden) requestAnimationFrame(() => placeSlime());
   $('#bigHpNum').textContent = fmt(killed ? 0 : hp); $('#bigGoal').textContent = fmt(goal); $('#bigDmg').textContent = fmt(dmg);
   $('#bigState').textContent = killed ? '討伐済み' : '';
@@ -990,13 +990,18 @@ function maybeKill() {
 const sf = $('#slimeFloat');
 let sfPos = lsGet('ss.slimePos', null), sfDrag = null;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+// 1.2.16: 倒したあと（.done）の枠はリボンだけの大きさ。覚えている位置・初めの位置はスライムがいるときの枠のものなので、
+// リボンが今までと同じ所に見えるように、横は真ん中に、縦は上の余白（PC 6+40px、スマホ 4+30px）の分だけずらす
+function sfShift(w) { if (!sf.classList.contains('done')) return [0, 0]; const full = IS_ANDROID ? 116 : 150; return [(full - w) / 2, IS_ANDROID ? 34 : 46]; }
 function placeSlime(x, y) {
   const w = sf.offsetWidth || 150, h = sf.offsetHeight || 110;
   if (x == null) {
+    const fw = sf.classList.contains('done') ? (IS_ANDROID ? 116 : 150) : w;
     if (sfPos) { x = sfPos.fx * window.innerWidth; y = sfPos.fy * window.innerHeight; }
     // phone: beside the chapter title (the bottom edge of the text box holds the メモ／プロット tabs)
-    else if (IS_ANDROID) { const r = edText.getBoundingClientRect(), hd = $('.ed-head').getBoundingClientRect(); x = r.right - w - 4; y = hd.top - 6; }
-    else { const r = edText.getBoundingClientRect(); x = r.right - w - 24; y = r.top + 12; }
+    else if (IS_ANDROID) { const r = edText.getBoundingClientRect(), hd = $('.ed-head').getBoundingClientRect(); x = r.right - fw - 4; y = hd.top - 6; }
+    else { const r = edText.getBoundingClientRect(); x = r.right - fw - 24; y = r.top + 12; }
+    const [dx, dy] = sfShift(w); x += dx; y += dy;
   }
   sf.style.left = clamp(x, 4, window.innerWidth - w - 4) + 'px';
   sf.style.top = clamp(y, 4, window.innerHeight - h - 4) + 'px';
@@ -1012,7 +1017,8 @@ function onDragMove(e) { if (sfDrag) placeSlime(e.clientX - sfDrag.dx, e.clientY
 function endDrag() {
   window.removeEventListener('pointermove', onDragMove);
   if (!sfDrag) return; sfDrag = null; sf.classList.remove('dragging');
-  sfPos = { fx: sf.offsetLeft / window.innerWidth, fy: sf.offsetTop / window.innerHeight }; lsSet('ss.slimePos', sfPos);
+  const [dx, dy] = sfShift(sf.offsetWidth);   // 覚えるのはスライムがいるときの枠の位置
+  sfPos = { fx: (sf.offsetLeft - dx) / window.innerWidth, fy: (sf.offsetTop - dy) / window.innerHeight }; lsSet('ss.slimePos', sfPos);
 }
 sf.addEventListener('dblclick', () => { sfPos = null; lsSet('ss.slimePos', null); placeSlime(); });
 window.addEventListener('resize', () => { if (!sf.hidden) placeSlime(); layoutSide(); });
@@ -4441,7 +4447,8 @@ if (window.visualViewport) {
   // v1.1.13 (iPhone web): Safari lifts the whole page to show the caret while we also shrink the writing view to fit
   // above the keyboard, so the top went off-screen with a black gap below. In the writing view the page always fits
   // the visible area, so put it back at the top whenever the keyboard opens or Safari pans.
-  const pin = () => { if (IS_WEB && document.body.classList.contains('mode-editor') && document.body.classList.contains('kb-open') && (window.scrollY || vv.offsetTop)) window.scrollTo(0, 0); };
+  // 1.2.16: キーボードを下ろしたあとも Safari がページをずらしたまま残すことがあるので、執筆画面ではキーボードが出ていなくても戻す（小松竹さんの報告）
+  const pin = () => { if (IS_WEB && document.body.classList.contains('mode-editor') && (window.scrollY || vv.offsetTop)) window.scrollTo(0, 0); };
   const upd = () => { document.documentElement.style.setProperty('--vvh', vv.height + 'px'); document.body.classList.toggle('kb-open', window.innerHeight - vv.height > 120 || (IS_ANDROID && screen.height - vv.height > screen.height * 0.3)); pin(); requestAnimationFrame(pin); };
   vv.addEventListener('resize', upd); vv.addEventListener('scroll', pin); upd();
   // 1.2.15（ウェブ版）: キーボードが出て欄が縮んだら、キャレットの行が見えるところまで欄を動かす（Safari はしてくれない。出る途中で何度か小さくなるので少し待っても）
@@ -4449,6 +4456,7 @@ if (window.visualViewport) {
   // v1.1.18: 開いた直後にキーボードが出て欄が縮んだら、もう一度一番下へ（キャレットが最後にあるときだけ）
   vv.addEventListener('resize', () => { if (!PM.on && performance.now() < endUntil && edText.selectionStart === edText.value.length) requestAnimationFrame(caretToEnd); });
   if (IS_WEB) document.addEventListener('focusin', e => { if (e.target === edText || (e.target.closest && e.target.closest('#pmEd'))) { setTimeout(pin, 60); setTimeout(pin, 350); } });
+  if (IS_WEB) document.addEventListener('focusout', () => { for (const ms of [80, 350, 700]) setTimeout(pin, ms); });
 }
 if (api.onBack) api.onBack(() => {
   if (dlg.open) { closeDlg(); return; }

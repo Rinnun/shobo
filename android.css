@@ -26,6 +26,11 @@ html.android body.mode-editor.kb-open main { padding-bottom: 6px; }
 html.android body.mode-editor.kb-open .hdr { display: none; }
 html.android .ed-head { gap: 2px 10px; }
 html.android .ed-head .crumb { font-size: 12px; }
+/* 1.2.16: 作品名が長いと「＋」が右へ押されてスライム（リボン）の下にもぐり、押せなかった（小松竹さん）。作品名は長ければ「…」で切る */
+html.android .ed-head .crumb { flex-wrap: nowrap; min-width: 0; max-width: 100%; }
+html.android .ed-head .crumb .w { min-width: 0; max-width: 7em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html.android .ed-head .crumb #edChNo, html.android .ed-head .crumb .ed-new { flex: none; white-space: nowrap; }
+html.android .ed-head .crumb .ed-new { position: relative; z-index: 16; }   /* 少し重なっても「＋」の方が押せるように（スライムの枠は 15） */
 html.android .ed-head .ch-title { font-size: 16px; min-width: 0; flex-basis: 100%; }
 html.android .ed-tools { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 6px 0; padding-bottom: 2px; }
 html.android .ed-tools::-webkit-scrollbar { display: none; }
@@ -36,7 +41,9 @@ html.android .hint-key { display: none; }
 html.android .ed-status { margin-top: 4px; }
 html.android #slimeFloat { width: 116px; padding: 4px 6px 2px; }
 html.android #slimeFloat .mini-slime { width: 72px; height: 54px; }
-html.android #slimeFloat #sfDone { margin-top: 30px; }   /* v1.1.29: 倒したあとのリボンを下げる（PC の 40px をスライムの大きさに合わせて） */
+html.android #slimeFloat #sfDone { margin-top: 30px; }
+html.android #slimeFloat.done { width: auto; padding: 0; }   /* 1.2.16: 倒したあとは枠をリボンだけに */
+html.android #slimeFloat.done #sfDone { margin-top: 0; }   /* v1.1.29: 倒したあとのリボンを下げる（PC の 40px をスライムの大きさに合わせて） */
 html.android #slimeFloat:hover { background: transparent; outline: 0; }
 html.android #slimeFloat.dragging { background: rgba(25, 21, 15, .72); }
 
