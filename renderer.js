@@ -3641,29 +3641,47 @@ function keepCaret() {
    欄の中身をキャレットに合わせて動かしてくれない（ページの方を動かそうとするが、執筆画面ではページを上に留めているため）。
    打った字・場面転換のあとの行が欄の下の縁に隠れるので、キャレットの行が下の縁から半行あけて見えるように、こちらで欄を動かす。 */
 let phKeepQ = false;
-function phoneKeep(downOnly) {
+function phoneKeep(downOnly, reveal) {
   if (!IS_WEB || PM.on || document.activeElement !== edText || edText.selectionStart !== edText.selectionEnd) return;
   try {
     const lh = parseFloat(getComputedStyle(edText).lineHeight) || 28, p = caretPoint();
     const top = p.y - lh * 0.55, bot = top + lh, room = edText.clientHeight;
     if (room < lh * 2) return;
-    if (bot + lh * 0.5 > room) edText.scrollTop += Math.ceil(bot + lh * 0.5 - room);
+    if (bot + lh * 0.5 > room) {
+      const s = edText.selectionStart;
+      // 1.2.18: 後ろに字がない（いちばん最後で書いている）ときは、章を開いた直後と同じく一番下まで（iPhone でも効いていたやり方）
+      if (reveal && !/\S/.test(edText.value.slice(s))) edText.scrollTop = edText.scrollHeight;
+      else edText.scrollTop += Math.ceil(bot + lh * 0.5 - room);
+      if (reveal) phoneNudge(s);
+    }
     else if (top < 2 && !downOnly) edText.scrollTop -= Math.ceil(2 - top);
   } catch (e) {}
+}
+/* 1.2.18（小松竹さん：1.2.17 でも、キーボードを2回目に出すと4行ほど置いていかれる。章を開き直すと1回目はまた直る）:
+   1回目に効くのは、章を開いた直後の仕組み（caretToEnd）が「キャレットを置き直す」から、と見立てた。iPhone の Safari は、
+   こちらが欄の位置（scrollTop）を書き換えても、キーボードが出たあとに自分で戻してしまうが、キャレットを置き直したときは
+   その時点の欄の大きさでキャレットが見えるところまで欄を動かす。そこで、キーボードのあとにキャレットの行が隠れていたら、
+   キャレットを1字前に置いてから次の描画で元の所に戻す（目には見えない）。変換中（日本語入力の下線があるとき）はしない。1回の入りで3回まで。 */
+let phComposing = false, phNudges = 0;
+function phoneNudge(s) {
+  if (phComposing || phNudges >= 3 || s <= 0) return;
+  phNudges++;
+  edText.setSelectionRange(s - 1, s - 1);
+  requestAnimationFrame(() => { if (document.activeElement === edText && !phComposing && edText.selectionStart === s - 1 && edText.selectionEnd === s - 1) edText.setSelectionRange(s, s); });
 }
 /* 1.2.17（小松竹さん：キーボードを一度下げて、また出すと同じように置いていかれる）: 1.2.15 はキーボードが出た合図のあと数回だけ欄を動かしていたが、
    2回目からは iPhone が出終わったあとに欄の位置を戻してしまう／合図と欄の縮みがずれるらしい。そこで、
    ① 本文欄の大きさが実際に変わったとき（ResizeObserver）にも動かす、② 本文欄に入ったとき・キーボードの出入りのあと 1.6 秒は 0.09 秒ごとに見張って、
    キャレットの行が下の縁に隠れていたら戻す（見張りは下に隠れたときだけ直す。指で欄をなぞったら見張りをやめる＝自分で上を読みたいときに邪魔しない）。 */
 let phWatchUntil = 0, phWatchT = null, phTouched = false;   // phTouched：本文欄に入ってから指で欄をなぞった（＝自分で動かしている）
-function phoneLater(ms) { setTimeout(() => { if (!phTouched) phoneKeep(); }, ms); }
+function phoneLater(ms) { setTimeout(() => { if (!phTouched) phoneKeep(false, true); }, ms); }
 function phoneWatch(ms) {
   if (!IS_WEB || phTouched) return;
   phWatchUntil = Math.max(phWatchUntil, performance.now() + ms);
   if (phWatchT) return;
   const tick = () => {
     if (performance.now() > phWatchUntil || document.activeElement !== edText) { phWatchT = null; phWatchUntil = 0; return; }
-    phoneKeep(true); phWatchT = setTimeout(tick, 90);
+    phoneKeep(true, true); phWatchT = setTimeout(tick, 90);
   };
   tick();
 }
@@ -3672,14 +3690,16 @@ function phoneKeepSoon() { if (!IS_WEB || phKeepQ) return; phKeepQ = true; reque
 if (IS_WEB) {
   edText.addEventListener('input', phoneKeepSoon);
   document.addEventListener('selectionchange', () => { if (document.activeElement === edText) phoneKeepSoon(); });
-  edText.addEventListener('focus', () => { phTouched = false; for (const ms of [80, 300, 600]) phoneLater(ms); phoneWatch(1600); });
+  edText.addEventListener('focus', () => { phTouched = false; phNudges = 0; for (const ms of [80, 300, 600]) phoneLater(ms); phoneWatch(1600); });
+  edText.addEventListener('compositionstart', () => { phComposing = true; });
+  edText.addEventListener('compositionend', () => { phComposing = false; });
   edText.addEventListener('blur', phoneWatchStop);
   let phY = 0;   // 指を少し動かしただけ（タップのぶれ）は数えない
   edText.addEventListener('touchstart', e => { phY = e.touches && e.touches[0] ? e.touches[0].clientY : 0; }, { passive: true });
   edText.addEventListener('touchmove', e => { const y = e.touches && e.touches[0] ? e.touches[0].clientY : null; if (y != null && Math.abs(y - phY) < 10) return; phTouched = true; phoneWatchStop(); }, { passive: true });
   edText.addEventListener('input', () => { phTouched = false; });   // 打ちはじめたら、また打っている所についていく
   let phH = 0;
-  new ResizeObserver(() => { const h = edText.clientHeight; if (h !== phH) { const shrank = h < phH; phH = h; if (shrank && document.activeElement === edText && !phTouched) { phoneKeep(true); phoneKeepSoon(); phoneWatch(900); } } }).observe(edText);
+  new ResizeObserver(() => { const h = edText.clientHeight; if (h !== phH) { const shrank = h < phH; phH = h; if (shrank && document.activeElement === edText && !phTouched) { phoneKeep(true, true); phoneKeepSoon(); phoneWatch(900); } } }).observe(edText);
 }
 const sparks = []; let fxRunning = false, sparkQueued = null;
 const HEAL = ['#8fd19a', '#c9f5d1'];
@@ -4476,7 +4496,7 @@ if (window.visualViewport) {
   const upd = () => { document.documentElement.style.setProperty('--vvh', vv.height + 'px'); document.body.classList.toggle('kb-open', window.innerHeight - vv.height > 120 || (IS_ANDROID && screen.height - vv.height > screen.height * 0.3)); pin(); requestAnimationFrame(pin); };
   vv.addEventListener('resize', upd); vv.addEventListener('scroll', pin); upd();
   // 1.2.15（ウェブ版）: キーボードが出て欄が縮んだら、キャレットの行が見えるところまで欄を動かす（Safari はしてくれない。出る途中で何度か小さくなるので少し待っても）
-  vv.addEventListener('resize', () => { if (phTouched) return; phoneKeepSoon(); phoneLater(250); phoneLater(550); if (document.activeElement === edText) phoneWatch(1200); });   // 1.2.17: 出たあとも少し見張る（指で欄を動かしたあとはしない）
+  vv.addEventListener('resize', () => { if (phTouched) return; phNudges = Math.min(phNudges, 1); phoneKeepSoon(); phoneLater(250); phoneLater(550); if (document.activeElement === edText) phoneWatch(1200); });   // 1.2.17: 出たあとも少し見張る（指で欄を動かしたあとはしない）
   // v1.1.18: 開いた直後にキーボードが出て欄が縮んだら、もう一度一番下へ（キャレットが最後にあるときだけ）
   vv.addEventListener('resize', () => { if (!PM.on && performance.now() < endUntil && edText.selectionStart === edText.value.length) requestAnimationFrame(caretToEnd); });
   if (IS_WEB) document.addEventListener('focusin', e => { if (e.target === edText || (e.target.closest && e.target.closest('#pmEd'))) { setTimeout(pin, 60); setTimeout(pin, 350); } });
