@@ -47,7 +47,7 @@ const COVERS = [
   { id: 'benidairi', name: '紅大理石', price: 600, grp: 'stone' }, { id: 'kujaku', name: '孔雀石', price: 600, grp: 'stone' },
   { id: 'hanegushi', name: '羽根櫛', price: 600, grp: 'marble' }, { id: 'fujimikaeshi', name: '藤見返し', price: 600, grp: 'marble' },
   { id: 'tamaishi', name: '玉石', price: 600, grp: 'marble' }, { id: 'hankawa', name: '半革装', price: 700, grp: 'marble' },
-  { id: 'umemusubi', name: '梅結び', price: 600, grp: 'mizuhiki' }, { id: 'awajimusubi', name: 'あわじ結び', price: 600, grp: 'mizuhiki' },
+  { id: 'umemusubi', name: '梅結び', price: 600, grp: 'mizuhiki' }, { id: 'awajimusubi', name: 'あわじ結び', price: 600, grp: 'mizuhiki', spBrk: 'あわじ／結び' },
   { id: 'chomusubi', name: '蝶結び', price: 600, grp: 'mizuhiki' },
   // v1.2.0 非売品：スマホで Google ドライブにログインした人に配る、自動同期の記念（鱗雲さんの案3「夜の地に三色の線」）
   { id: 'unkai', name: '雲海駆動記念', price: 0, grp: 'deco', gift: 'drive', spBrk: '雲海駆動／記念', desc: 'Googleドライブとつないだ人に配られる、同期の記念の装丁' }];
@@ -969,6 +969,9 @@ function renderHP() {
   pb.hidden = !pend; if (pend) { pb.style.left = ((hp - pend) / goal * 100) + '%'; pb.style.width = (pend / goal * 100) + '%'; }
   $('#miniState').innerHTML = CAST && CAST.pending && !killed ? `<span class="pend-t">→ ${fmt(Math.max(0, hp - CAST.pending))}</span>` : '';
   $('#sfLive').hidden = killed; $('#sfDone').hidden = !killed; $('#sfReward').textContent = killed ? '+' + p.kills[k] : ''; $('#slimeFloat').classList.toggle('done', killed);
+  // 1.2.22: 報酬を減らした日は、リボンの下に「あと n字で +20」
+  const short = killed ? killShort(p, k) : 0, more = Math.max(0, KILL_FULL_AT - dmg);
+  $('#sfMore').hidden = !short; if (short) $('#sfMore').textContent = `あと${fmt(more)}字で +${short}`;
   if (!$('#slimeFloat').hidden) requestAnimationFrame(() => placeSlime());
   $('#bigHpNum').textContent = fmt(killed ? 0 : hp); $('#bigGoal').textContent = fmt(goal); $('#bigDmg').textContent = fmt(dmg);
   $('#bigState').textContent = killed ? '討伐済み' : '';
@@ -976,7 +979,7 @@ function renderHP() {
   if (p.sucArr && !p.sucArr.seen) setTimeout(sucNotice, 600);   // v1.2.7
   mini.color = big.color = foe; mini.dead = big.dead = killed;
   $('#slimeName').textContent = killed ? `${foeName(foe)}を倒した` : `${foeName(foe)}があらわれた`;
-  $('#battleNote').textContent = killed ? `今日の${isMonster(foe) ? 'モンスター' : 'スライム'}は討伐済みです（+${p.kills[k]}コイン）。${dmg > goal ? '超過 ' + fmt(dmg - goal) + '字。' : ''}また明日。` : '書いた文字数がそのままダメージになります。1日1体、倒すとコインが手に入ります。';
+  $('#battleNote').textContent = killed ? `今日の${isMonster(foe) ? 'モンスター' : 'スライム'}は討伐済みです（+${p.kills[k]}コイン）。${dmg > goal ? '超過 ' + fmt(dmg - goal) + '字。' : ''}${short ? `あと${fmt(more)}字書くと +${short}（目標が${fmt(KILL_FULL_AT)}字未満の日は、${fmt(KILL_FULL_AT)}字で満額）。` : 'また明日。'}` : '書いた文字数がそのままダメージになります。1日1体、倒すとコインが手に入ります。';
 }
 function renderBattleStats() {
   renderLevelPanel();
@@ -990,13 +993,29 @@ function renderBattleStats() {
   }
   $('#cal').innerHTML = html;
 }
+// 1.2.22: 目標が500字未満の日は、倒したときの報酬を20減らす。その日のうちに500字まで書けば、減らした20を渡す（鱗雲さんの決め）。
+// 減らした日は progress.killFull {日: 満額} に満額を残す。kills[日] が満額に届いていなければ「まだ渡していない」。
+// PC とスマホで両方 500字に届いても、kills は大きい方にそろえるので二重には出ない（コインは kills の合計から数え直す）。
+const KILL_FULL_AT = 500, KILL_CUT = 20;
+const killFullOf = streak => 100 + Math.min((streak - 1) * 10, 100);
+function killShort(p, k) { const f = (p.killFull || {})[k], v = Number(p.kills[k]) || 0; return f && v && v < f ? f - v : 0; }
+function maybeTopUp() {
+  const p = P(); if (!p) return; const k = dayKey(); const s = killShort(p, k);
+  if (!s || todayDamage() < KILL_FULL_AT) return;
+  p.kills[k] += s; p.coins += s; saveProgress(true); renderHeader(); renderHP();
+  toast(`${fmt(KILL_FULL_AT)}字に届きました　+${s} コイン（今日の討伐の報酬が満額に）`);
+}
 function maybeKill() {
   const p = P(); if (!p) return; const k = dayKey();
   if (p.kills[k] || todayDamage() < p.goal) return;
-  const streak = streakBefore(k) + 1; const reward = 100 + Math.min((streak - 1) * 10, 100);
-  p.kills[k] = reward; p.coins += reward; saveProgress(true); renderHeader(); renderHP();
+  const streak = streakBefore(k) + 1; const full = killFullOf(streak);
+  const cut = p.goal < KILL_FULL_AT && todayDamage() < KILL_FULL_AT;   // 倒した時点で500字書けていれば満額
+  const reward = cut ? full - KILL_CUT : full;
+  p.kills[k] = reward; if (cut) { p.killFull = p.killFull || {}; p.killFull[k] = full; }
+  p.coins += reward; saveProgress(true); renderHeader(); renderHP();
   const foe = foeToday();
-  openDlg(`<div class="dlg celebrate"><canvas id="cSl" width="192" height="144" style="width:144px;height:108px;image-rendering:pixelated;margin:0 auto;display:block"></canvas><h3>討伐成功</h3><p style="margin:0">${esc(foeName(foe))}を倒しました。${streak > 1 ? `<br><span class="muted small">${streak}日連続</span>` : ''}</p><div><span class="reward"><span class="coin"></span>+${reward} コイン</span></div><div><button class="btn gold" data-close>やった</button></div></div>`,
+  const cutNote = cut ? `<p class="muted small" style="margin:6px 0 0">目標が${fmt(KILL_FULL_AT)}字未満なので −${KILL_CUT}。<br>今日のうちに${fmt(KILL_FULL_AT)}字まで書くと、残りの ${KILL_CUT} がもらえます（あと${fmt(KILL_FULL_AT - todayDamage())}字）。</p>` : '';
+  openDlg(`<div class="dlg celebrate"><canvas id="cSl" width="192" height="144" style="width:144px;height:108px;image-rendering:pixelated;margin:0 auto;display:block"></canvas><h3>討伐成功</h3><p style="margin:0">${esc(foeName(foe))}を倒しました。${streak > 1 ? `<br><span class="muted small">${streak}日連続</span>` : ''}</p><div><span class="reward"><span class="coin"></span>+${reward} コイン</span></div>${cutNote}<div><button class="btn gold" data-close>やった</button></div></div>`,
     d => { const v = new SlimeView(d.querySelector('#cSl'), { static: foe !== 'mikeguma' }); v.color = foe; v.dead = true; v.draw(0); requestAnimationFrame(() => v.draw(0)); });
 }
 
@@ -1136,7 +1155,7 @@ function addCredit(n, big) {
   renderHP(); renderHeader(); if (applied > 0) { mini.hit(); checkLevel(); }
   if (big) spawnDmg(applied, true);
   else { dmgAcc += applied; const now = performance.now(); if (now - lastDmgFx > 500) { spawnDmg(dmgAcc); dmgAcc = 0; lastDmgFx = now; } }
-  maybeKill();
+  maybeKill(); maybeTopUp();
 }
 function spawnDmg(n, big) { if (!n || (reduceMotion && !big)) return; const s = document.createElement('span'); s.className = 'dmg' + (n < 0 ? ' heal' : '') + (big ? ' big' : ''); s.textContent = n > 0 ? '-' + fmt(n) : '+' + fmt(-n); $('#miniWrap').appendChild(s); setTimeout(() => s.remove(), big ? 1600 : 1000); }
 
@@ -4021,7 +4040,7 @@ function renderShop() {
     const own = owned.includes(it.id); const on = cat === 'cover' ? false : p.equipped[cat] === it.id;
     if (cat === 'spark' && (it.special || it.opt)) return head + sparkCard(it, own, on);   // 1.2.11: 六花・魔道の極み
     let pv = '';
-    if (cat === 'cover') pv = it.spBrk ? spineHTML(it.id, it.name, 34, 88, it.spBrk, 'center').replace('class="spine ', 'class="spine sp-mid ') : spineHTML(it.id, it.name, 34, 88);   // spBrk: a long name split into centred columns, set in the middle of the spine, in the shop (1.2.0)
+    if (cat === 'cover') pv = it.spBrk ? spineHTML(it.id, it.name, 34, 88, it.spBrk, 'center').replace('class="spine ', MZ1221.includes(it.id) ? 'class="spine ' : 'class="spine sp-mid ') : spineHTML(it.id, it.name, 34, 88);   // spBrk: a long name split into centred columns, set in the middle of the spine, in the shop (1.2.0)。1.2.22: 水引は結び目があるので真ん中にせず、上から（あわじ結び）
     else if (cat === 'slime') pv = `<canvas width="96" height="72" data-sl="${it.id}"${isMonster(it.id) ? ' class="mon"' : ''}></canvas>`;
     else if (cat === 'script') pv = scriptSample(it.id);
     else if (cat === 'spark') pv = `<div class="spark-pv">${[3, 5, 2, 4, 3].map((s, i) => `<i style="width:${s * 2}px;height:${s * 2}px;background:${it.c};box-shadow:0 0 ${s * 3}px ${it.c};opacity:${0.55 + i % 2 * 0.4}"></i>`).join('')}</div>`;
@@ -4290,7 +4309,7 @@ document.querySelectorAll('input[name=sPlotFolder]').forEach(r => r.addEventList
 $('#sPlotClean').addEventListener('change', e => { P().settings.plotClean = e.target.checked; saveProgress(); });
 document.querySelectorAll('input[name=sPmView]').forEach(r => r.addEventListener('change', () => { if (r.checked) { P().settings.pmView = r.value; saveProgress(); pmSwitchSurface(); } }));
 document.querySelectorAll('input[name=sPmTag]').forEach(r => r.addEventListener('change', () => { if (r.checked) { P().settings.pmTag = r.value; saveProgress(); if (PM.on && PM.wy && loaded.key) { const md = wySerialize(); wyRender(wyParse(md)); } } }));
-$('#sGoal').addEventListener('change', e => { let v = Math.round(Number(e.target.value) / 100) * 100; v = Math.min(50000, Math.max(100, v || 1000)); e.target.value = v; P().goal = v; saveProgress(true); renderHP(); maybeKill(); toast('目標を' + fmt(v) + '字にしました'); });
+$('#sGoal').addEventListener('change', e => { let v = Math.round(Number(e.target.value) / 100) * 100; v = Math.min(50000, Math.max(100, v || 1000)); e.target.value = v; P().goal = v; saveProgress(true); renderHP(); maybeKill(); maybeTopUp(); toast('目標を' + fmt(v) + '字にしました'); });
 $('#sDay').addEventListener('change', e => { P().dayStart = Number(e.target.value); saveProgress(true); renderHP(); });
 $('#sFont').addEventListener('change', e => { P().settings.font = e.target.value; saveProgress(); applySettings(); });
 $('#sRuby').addEventListener('change', e => { P().settings.rubyFmt = RUBY_FMTS[e.target.value] ? e.target.value : 'kakuyomu'; saveProgress(); });
@@ -4345,6 +4364,7 @@ function mergeProgress(local, incoming) {
   // 前は読み込む側の記録を残していたので、PC とスマホでそれぞれ自分の金額が残り、何度引き継いでもコインがそろわなかった。
   const big = (a, b) => Math.max(Number(a) || 0, Number(b) || 0);
   for (const [d, v] of Object.entries(o.kills)) m.kills[d] = big(m.kills[d], v);
+  if (o.killFull) { m.killFull = { ...(m.killFull || {}) }; for (const [d, v] of Object.entries(o.killFull)) m.killFull[d] = big(m.killFull[d], v); }   // 1.2.22
   for (const cat of CATS) m.owned[cat] = [...new Set([...(m.owned[cat] || []), ...(o.owned[cat] || [])])];
   m.zone = { count: Math.max(m.zone.count, o.zone.count), longest: Math.max(m.zone.longest, o.zone.longest), total: Math.max(m.zone.total, o.zone.total) };
   for (const [d, v] of Object.entries(o.zoneDaily)) { const a = m.zoneDaily[d] || { n: 0, ms: 0 }; m.zoneDaily[d] = { n: Math.max(a.n, v.n || 0), ms: Math.max(a.ms, v.ms || 0) }; }
