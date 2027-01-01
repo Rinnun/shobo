@@ -17,8 +17,11 @@
   --font-display:"Shippori Mincho","Yu Mincho","游明朝",serif;
   --font-ui:"Zen Kaku Gothic New","Yu Gothic UI","Meiryo",system-ui,sans-serif;
   --font-mincho:"Shippori Mincho","Yu Mincho","游明朝",serif;
+  /* 1.2.23：書く・読むところのゴシック（設定「ゴシック体の種類」）。画面の文字は --font-ui のまま */
+  --font-gbody:var(--font-ui);
   color-scheme:dark;
 }
+html.gf-noto{--font-gbody:"Noto Sans JP","Zen Kaku Gothic New","Yu Gothic UI","Meiryo",system-ui,sans-serif}
 *{box-sizing:border-box}
 html,body{background:var(--bg);color:var(--ink)}
 body{font-family:var(--font-ui);font-size:15px;line-height:1.7;min-height:100%}
@@ -139,7 +142,7 @@ h3{font-size:16px}
 textarea.paper{width:100%;min-height:62vh;resize:vertical;background:#15120d;border:1px solid var(--line);border-radius:10px;padding:18px 18px 40px;line-height:var(--ed-lh,1.95);letter-spacing:.02em;color:var(--ink)}
 textarea.paper:focus{outline:none;border-color:var(--gold-deep);box-shadow:0 0 0 3px rgba(242,196,67,.08)}
 textarea.paper.mincho{font-family:var(--font-mincho)}
-textarea.paper.gothic{font-family:var(--font-ui)}
+textarea.paper.gothic{font-family:var(--font-gbody)}
 .ed-foot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
 .save-state{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
 .save-state.err{color:var(--danger)}
@@ -266,7 +269,7 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
 .memo-seg button[aria-pressed="true"]{background:var(--gold);color:var(--gold-ink);font-weight:700;cursor:default}
 .sp-head .sp-x{display:none;background:transparent;border:0;color:var(--muted);font-size:18px;padding:0 4px;cursor:pointer}
 .sp-body{flex:1;min-height:0;overflow:auto;padding:12px 16px;font-size:14px;line-height:1.85;white-space:pre-wrap;word-break:break-word;color:var(--ink)}
-.memo-ed{background:var(--bg);outline:none;caret-color:var(--gold)}
+.memo-ed{font-family:var(--font-gbody);background:var(--bg);outline:none;caret-color:var(--gold)}
 .memo-ed:focus{box-shadow:inset 0 0 0 1px rgba(242,196,67,.18)}
 .memo-ed .mimg{position:relative;margin:4px 0 6px;user-select:none}
 .memo-ed .mimg img{max-width:100%;border-radius:6px;border:1px solid var(--line);display:block;cursor:zoom-in}
@@ -326,7 +329,7 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
 .cov-pop.front .cover-pick .nm{font-size:10.5px;color:var(--muted)}
 
 /* ---- v1.1.4: plot mode ---- */
-body.plot-mode textarea.paper{font-family:var(--font-ui);line-height:var(--pm-lh,1.8);border-color:#7d8ea3;box-shadow:0 0 0 1px rgba(160,180,205,.18);tab-size:4}
+body.plot-mode textarea.paper{font-family:var(--font-gbody);line-height:var(--pm-lh,1.8);border-color:#7d8ea3;box-shadow:0 0 0 1px rgba(160,180,205,.18);tab-size:4}
 body.plot-mode textarea.paper:focus{border-color:#9fb3cb;box-shadow:0 0 0 3px rgba(160,180,205,.12)}
 .pm-badge{display:inline-flex;align-items:center;font-size:12px;color:#c9d6e6;border:1px solid #6f8299;border-radius:999px;padding:2px 10px;background:rgba(120,140,165,.12);white-space:nowrap}
 .pm-tools .btn[aria-pressed="true"]{border-color:#8fa3bb;color:#e6edf6;background:rgba(120,140,165,.2)}
@@ -350,7 +353,7 @@ body.plot-mode textarea.paper:focus{border-color:#9fb3cb;box-shadow:0 0 0 3px rg
 .panel.help ul{margin:6px 0 4px;padding-left:1.2em;font-size:13.5px;line-height:1.8}
 .panel.help li{margin:2px 0}
 /* v1.1.5: heading list in the plot panel, heading sizes by level */
-.plot-view{position:relative}
+.plot-view{position:relative;font-family:var(--font-gbody)}
 .pv-jump{position:sticky;top:-12px;z-index:2;margin:-12px -16px 8px;padding:8px 16px;background:var(--panel,#17140f);border-bottom:1px solid var(--line)}
 .pv-jump select{width:100%;background:#15120d;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:5px 8px;font:inherit;font-size:13px}
 .plot-view h4.pv-h1{font-size:16.5px}
@@ -359,7 +362,7 @@ body.plot-mode textarea.paper:focus{border-color:#9fb3cb;box-shadow:0 0 0 3px rg
 .plot-view .pv-jump + h4{margin-top:0}
 
 /* ---- v1.1.6: the plot written as it will look ---- */
-.wysi{position:absolute;inset:0;overflow:auto;background:#15120d;border:1px solid #7d8ea3;border-radius:10px;padding:16px 22px 48px;color:var(--ink);font-family:var(--font-ui);line-height:var(--pm-lh,1.8);outline:none;box-shadow:0 0 0 1px rgba(160,180,205,.18);white-space:normal;overflow-wrap:anywhere}
+.wysi{position:absolute;inset:0;overflow:auto;background:#15120d;border:1px solid #7d8ea3;border-radius:10px;padding:16px 22px 48px;color:var(--ink);font-family:var(--font-gbody);line-height:var(--pm-lh,1.8);outline:none;box-shadow:0 0 0 1px rgba(160,180,205,.18);white-space:normal;overflow-wrap:anywhere}
 .wysi[hidden]{display:none}
 .wysi:focus{border-color:#9fb3cb;box-shadow:0 0 0 3px rgba(160,180,205,.12)}
 .wysi > div{min-height:calc(var(--pm-lh,1.8) * 1em);white-space:pre-wrap}
@@ -411,7 +414,7 @@ body.plot-mode textarea.paper:focus{border-color:#9fb3cb;box-shadow:0 0 0 3px rg
 /* v1.1.13: the settings preview of the writing text (font, size and line height as set) */
 .lh-preview{background:#15120d;border:1px solid var(--line);border-radius:10px;padding:14px 16px;color:var(--ink);letter-spacing:.02em;white-space:pre-wrap;max-height:260px;overflow:hidden;line-height:var(--ed-lh,1.95)}
 .lh-preview.mincho{font-family:var(--font-mincho)}
-.lh-preview.gothic{font-family:var(--font-ui)}
+.lh-preview.gothic{font-family:var(--font-gbody)}
 .set-val{color:var(--gold);margin-left:8px;font-variant-numeric:tabular-nums}
 
 /* ---------- v1.1.14: fresh, sky-like covers (小松竹さんのリクエスト) ---------- */
@@ -576,7 +579,7 @@ body.reading{overflow:hidden}
 .reader{position:fixed;inset:0;z-index:45;background:#0d0a06;--rd-size:18px;--rd-lh:2}
 .rd-scroll{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;outline:none;-webkit-overflow-scrolling:touch}
 .rd-col{max-width:36em;margin:0 auto;padding:calc(64px + env(safe-area-inset-top,0px)) 32px calc(110px + env(safe-area-inset-bottom,0px));font-family:var(--font-mincho);color:#e9dfc8;font-size:var(--rd-size);line-height:var(--rd-lh);letter-spacing:.03em}
-.reader.gothic .rd-col{font-family:var(--font-ui,sans-serif)}
+.reader.gothic .rd-col{font-family:var(--font-gbody,sans-serif)}
 .rd-text{white-space:pre-wrap;word-break:break-word;line-break:strict}
 .rd-ch{text-align:center;margin:3.2em 0 2.4em;line-height:1.5}
 .rd-sec:first-child .rd-ch{margin-top:1.6em}
@@ -725,7 +728,7 @@ body.reading{overflow:hidden}
 .rd-vfr.r{right:0}.rd-vfr.l{left:0}
 .rd-gut{position:absolute;top:2%;bottom:2%;left:50%;width:2px;margin-left:-1px;background:linear-gradient(transparent,#3a3127 15%,#3a3127 85%,transparent)}
 .rd-vflow{writing-mode:vertical-rl;-webkit-writing-mode:vertical-rl;column-fill:auto;font-family:var(--font-mincho);color:#e9dfc8;font-size:var(--rd-size);line-height:var(--rd-lh);letter-spacing:.03em;line-break:strict;text-align:justify}
-.reader.gothic .rd-vflow{font-family:var(--font-ui,sans-serif)}
+.reader.gothic .rd-vflow{font-family:var(--font-gbody,sans-serif)}
 .rd-vflow .ln{white-space:pre-wrap;word-break:break-word}
 .rd-vflow .tcy{text-combine-upright:all;-webkit-text-combine:horizontal}
 .rd-vflow .rd-ch{text-align:center;margin:0;padding-inline:0;margin-block:0 2.2em;line-height:1.5}

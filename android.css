@@ -85,7 +85,7 @@ html.android .pf.pf-phone { flex-wrap: wrap; }
 html.android .pf.pf-phone .pf-info { flex: 1 1 calc(100% - 52px) !important; }
 html.android .pf.pf-phone .btn { margin-left: auto; }
 html.android .pf.pf-phone .btn + .btn { margin-left: 6px; }
-html.android body.plot-mode textarea.paper { font-family: var(--font-ui); }
+html.android body.plot-mode textarea.paper { font-family: var(--font-gbody); }
 
 /* v1.1.8: notes that only make sense on the PC */
 html.android .pc-only { display: none; }

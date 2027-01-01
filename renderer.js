@@ -137,7 +137,7 @@ function defaults() {
     owned: { cover: ['kraft', 'ai', 'enji'], slime: ['green'], bgm: ['none', 'rain'], spark: ['kin'], script: ['cyr'] },
     zone: { count: 0, longest: 0, total: 0 }, zoneDaily: {},
     login: { last: '', streak: 0 }, loginRewards: {}, levelRewards: {},
-    equipped: { slime: 'green', bgm: 'rain', spark: 'kin', madou: false }, settings: { font: 'mincho', size: 17, lh: 1.95, vol: 0.5, scene: '　＊　＊　＊', exHeading: true, exBr: false, fx: !matchMedia('(prefers-reduced-motion: reduce)').matches, plotDefault: 'auto', plotClean: true, plotFolder: 'folder', foeRandom: false, rubyFmt: 'kakuyomu', rubyCopy: 'asis' }, createdAt: Date.now()
+    equipped: { slime: 'green', bgm: 'rain', spark: 'kin', madou: false }, settings: { font: 'mincho', gface: 'zen', size: 17, lh: 1.95, vol: 0.5, scene: '　＊　＊　＊', exHeading: true, exBr: false, fx: !matchMedia('(prefers-reduced-motion: reduce)').matches, plotDefault: 'auto', plotClean: true, plotFolder: 'folder', foeRandom: false, rubyFmt: 'kakuyomu', rubyCopy: 'asis' }, createdAt: Date.now()
   };
 }
 function withDefaults(d) {
@@ -201,7 +201,7 @@ let progT = null;
    見た目の設定は端末ごと）。しまうファイルは端末ごとに分ける：どの端末も自分の記録の写しを「_書房の記録/progress/<端末ID>.json」に書き、
    ほかの端末の写しを読んで mergeProgress で合わせる（何度・どの順で合わせても同じになる）。
    設定は項目ごとに「変えた時刻」（setAt）を持ち、新しい方を取る。DEVICE_SET は端末ごとの見た目の設定（そろえない）。 */
-const DEVICE_SET = new Set(['font', 'size', 'lh', 'vol', 'fx', 'pmSize', 'pmView', 'pmTag', 'chDate', 'chDesc']);
+const DEVICE_SET = new Set(['font', 'gface', 'size', 'lh', 'vol', 'fx', 'pmSize', 'pmView', 'pmTag', 'chDate', 'chDesc']);
 function sharedPaths(p) {
   return ['goal', 'dayStart', ...Object.keys(p.equipped || {}).map(k => 'equipped.' + k), ...Object.keys(p.settings || {}).filter(k => !DEVICE_SET.has(k)).map(k => 'settings.' + k)];
 }
@@ -2159,6 +2159,8 @@ function applySettings() {
   // v1.1.13: line height (本文 1.4–2.4, default 1.95). The plot keeps its old ratio to the text (1.8 : 1.95).
   const lh = Math.min(2.4, Math.max(1.4, Number(s.lh) || 1.95)), de = document.documentElement.style;
   de.setProperty('--ed-lh', String(lh)); de.setProperty('--pm-lh', (lh * 1.8 / 1.95).toFixed(3));
+  // 1.2.23：書く・読むところのゴシックの種類（端末ごと）。顔文字の「´」「`」が崩れない書体を選べるように
+  document.documentElement.classList.toggle('gf-noto', s.gface === 'noto');
   renderPreview();
 }
 function renderPreview() {
@@ -4293,7 +4295,7 @@ function renderSettings() {
   $('#sChDate').checked = !!P().settings.chDate;
   $('#sCountWs').checked = !!P().settings.countWs;
   const p = P(); $('#sRoot').textContent = S.root; $('#sGoal').value = p.goal; $('#sDay').value = String(p.dayStart);
-  $('#sFont').value = p.settings.font; $('#sSize').value = p.settings.size; $('#sLh').value = p.settings.lh || 1.95; $('#sVol').value = p.settings.vol; renderPreview();
+  $('#sFont').value = p.settings.font; $('#sGFace').value = p.settings.gface === 'noto' ? 'noto' : 'zen'; $('#sSize').value = p.settings.size; $('#sLh').value = p.settings.lh || 1.95; $('#sVol').value = p.settings.vol; renderPreview();
   const radio = (name, v) => document.querySelectorAll(`input[name=${name}]`).forEach(r => { r.checked = r.value === v; });
   radio('sFoe', p.settings.foeRandom ? 'random' : 'pick');
   if (!api.plotCandidates) $('#sPlotPanel').hidden = true;
@@ -4312,6 +4314,7 @@ document.querySelectorAll('input[name=sPmTag]').forEach(r => r.addEventListener(
 $('#sGoal').addEventListener('change', e => { let v = Math.round(Number(e.target.value) / 100) * 100; v = Math.min(50000, Math.max(100, v || 1000)); e.target.value = v; P().goal = v; saveProgress(true); renderHP(); maybeKill(); maybeTopUp(); toast('目標を' + fmt(v) + '字にしました'); });
 $('#sDay').addEventListener('change', e => { P().dayStart = Number(e.target.value); saveProgress(true); renderHP(); });
 $('#sFont').addEventListener('change', e => { P().settings.font = e.target.value; saveProgress(); applySettings(); });
+$('#sGFace').addEventListener('change', e => { P().settings.gface = e.target.value === 'noto' ? 'noto' : 'zen'; saveProgress(); applySettings(); });
 $('#sRuby').addEventListener('change', e => { P().settings.rubyFmt = RUBY_FMTS[e.target.value] ? e.target.value : 'kakuyomu'; saveProgress(); });
 $('#sScene').addEventListener('change', e => { P().settings.scene = e.target.value || '　＊　＊　＊'; e.target.value = P().settings.scene; saveProgress(); });
 $('#sFx').addEventListener('change', e => { P().settings.fx = e.target.checked; saveProgress(); });
@@ -4822,7 +4825,7 @@ async function cardPNG(card) {
     for (const r of rules) {
       if (r instanceof CSSFontFaceRule) {
         const ur = r.style.getPropertyValue('unicode-range'), m = r.style.getPropertyValue('src').match(/url\(["']?([^"')]+)["']?\)/);
-        if (!m || (ur && !hit(ur))) continue;
+        if (!m || (ur && !hit(ur)) || /Noto Sans JP/.test(r.style.getPropertyValue('font-family'))) continue;   // 1.2.23：カードは画面の書体だけ
         const url = new URL(m[1], sh.href || location.href).href;
         fonts.push((fontData.has(url) ? Promise.resolve(fontData.get(url)) : readBin(url).then(b => { const v = toB64(b); fontData.set(url, v); return v; }))
           .then(v => r.cssText.replace(m[0], `url(data:font/woff2;base64,${v})`)).catch(() => ''));
